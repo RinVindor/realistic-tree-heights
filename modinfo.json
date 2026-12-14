@@ -1,0 +1,14 @@
+{
+  "type": "code",
+  "modid": "realistictreeheights",
+  "name": "Realistic Tree Heights",
+  "authors": ["Vindorian"],
+  "description": "Grows trees to their real-life height (1 block = 1 m). Also scales trees added by other mods. Settings in ModConfig/realistictreeheights.json.",
+  "version": "0.1.0",
+  "side": "Server",
+  "requiredOnClient": false,
+  "requiredOnServer": true,
+  "dependencies": {
+    "game": "1.22.0"
+  }
+}
