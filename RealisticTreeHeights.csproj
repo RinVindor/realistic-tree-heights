@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>RealisticTreeHeights</AssemblyName>
+    <RootNamespace>RealisticTreeHeights</RootNamespace>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Folder with VintagestoryAPI.dll. Set the VINTAGE_STORY environment variable, or pass
+         -p:VintageStoryPath=... ; defaults to the usual Windows install folder. -->
+    <VintageStoryPath Condition="'$(VintageStoryPath)' == ''">$(VINTAGE_STORY)</VintageStoryPath>
+    <VintageStoryPath Condition="'$(VintageStoryPath)' == ''">$(AppData)\Vintagestory</VintageStoryPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="VintagestoryAPI"><HintPath>$(VintageStoryPath)/VintagestoryAPI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VSEssentials"><HintPath>$(VintageStoryPath)/Mods/VSEssentials.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(VintageStoryPath)/Lib/0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(VintageStoryPath)/Lib/Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="modinfo.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="modicon.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('modicon.png')" />
+  </ItemGroup>
+
+  <!-- dotnet build -c Release also writes bin/RealisticTreeHeights_<version>.zip, ready for the Mods folder. -->
+  <Target Name="PackageMod" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <ModVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('modinfo.json')), '"version"\s*:\s*"([^"]+)"').Groups[1].Value)</ModVersion>
+      <ZipDir>$(MSBuildProjectDirectory)/bin/package</ZipDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(ZipDir)" />
+    <Copy SourceFiles="$(OutDir)RealisticTreeHeights.dll;$(OutDir)RealisticTreeHeights.pdb;modinfo.json" DestinationFolder="$(ZipDir)" />
+    <Copy SourceFiles="modicon.png" DestinationFolder="$(ZipDir)" Condition="Exists('modicon.png')" />
+    <ZipDirectory SourceDirectory="$(ZipDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/RealisticTreeHeights_$(ModVersion).zip" Overwrite="true" />
+  </Target>
+
+  <ItemGroup>
+    <Compile Remove="tools/**" />
+  </ItemGroup>
+
+</Project>
