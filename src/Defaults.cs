@@ -88,4 +88,79 @@ public static class Defaults
         ["game:walnut"] = new(1.3f, 0.1f),
         ["game:willow"] = new(1f, 0.06f),
     };
+
+    /// <summary>Crown width factor per vanilla generator (branch widthLoss is divided by it), calibrated with tools/calibrate_widths.py.</summary>
+    public static readonly Dictionary<string, float> CrownFactors = new()
+    {
+        ["game:crimsonkingmaple"] = 1.48f,
+        ["game:ebony"] = 1.17f,
+        ["game:englishoak"] = 1.74f,
+        ["game:kapok"] = 2.63f,
+        ["game:norwaymaple"] = 2.5f,
+        ["game:purpleheart"] = 1.31f,
+        ["game:riverbirch"] = 1.9f,
+        ["game:scotspine"] = 0.77f,
+        ["game:silverbirch"] = 1.41f,
+        ["game:sugarmaple"] = 1.58f,
+        ["game:walnut"] = 1.5f,
+        ["game:willow"] = 1.62f,
+    };
+
+    /// <summary>Real trunk diameter in metres at breast height of a typical tree, for generators that get trunks wider than 1 block.</summary>
+    public static readonly Dictionary<string, float> TrunkDiameters = new()
+    {
+        ["game:baldcypress"] = 1.6f,
+        ["game:baldcypressswamp"] = 1.6f,
+        ["game:englishoak"] = 1.2f,
+        ["game:fir"] = 1.2f,
+        ["game:kapok"] = 2.0f,
+        ["game:largekapok"] = 3.0f,
+        ["game:largekapok2"] = 3.0f,
+        ["game:oldenglishoak"] = 3.0f,
+        ["game:purpleheart"] = 1.4f,
+        ["game:redwoodpine"] = 4.0f,
+        ["game:walnut"] = 1.0f,
+        ["game:willow"] = 1.3f,
+    };
+
+    /// <summary>Median worldgen size per vanilla generator, used to match TrunkDiameters to the trunk width at the base.</summary>
+    public static readonly Dictionary<string, float> TypicalSizes = new()
+    {
+        ["game:acacia"] = 0.758f,
+        ["game:baldcypress"] = 0.768f,
+        ["game:baldcypressswamp"] = 0.768f,
+        ["game:bristleconepine"] = 0.758f,
+        ["game:crimsonkingmaple"] = 0.758f,
+        ["game:deadacacia"] = 0.758f,
+        ["game:deadkapok"] = 0.778f,
+        ["game:deepforestlarch"] = 0.758f,
+        ["game:dwarfbirch"] = 0.758f,
+        ["game:ebony"] = 0.658f,
+        ["game:englishoak"] = 0.789f,
+        ["game:fir"] = 0.758f,
+        ["game:greenspirecypress"] = 0.768f,
+        ["game:himalayanbirch"] = 0.758f,
+        ["game:japanesemaple"] = 0.758f,
+        ["game:kapok"] = 0.628f,
+        ["game:larch"] = 0.758f,
+        ["game:largekapok"] = 1.8f,
+        ["game:largekapok2"] = 1.8f,
+        ["game:mountainmaple"] = 0.758f,
+        ["game:mountainpine"] = 0.758f,
+        ["game:norwaymaple"] = 0.758f,
+        ["game:oldenglishoak"] = 1.596f,
+        ["game:oldkapok"] = 0.758f,
+        ["game:pricklymoses"] = 0.758f,
+        ["game:purpleheart"] = 0.628f,
+        ["game:redwoodpine"] = 0.841f,
+        ["game:riverbirch"] = 0.758f,
+        ["game:scotspine"] = 0.841f,
+        ["game:silverbirch"] = 0.758f,
+        ["game:sugarmaple"] = 0.758f,
+        ["game:sugarmaplesmall"] = 0.758f,
+        ["game:truemulga"] = 0.758f,
+        ["game:vineykapok"] = 0.592f,
+        ["game:walnut"] = 0.814f,
+        ["game:willow"] = 0.758f,
+    };
 }
