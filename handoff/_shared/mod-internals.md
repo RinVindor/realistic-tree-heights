@@ -64,6 +64,14 @@ is the why behind the code.
 - `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
   checked with EngineCheck.
 
+## Changing a default
+
+The config file stores every default it was first written with (`Generators`, `CrownFactors`,
+`TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,
+add the old value to `SupersededDefaults` in `RealisticTreeHeightsModSystem.cs`: on load, a config value
+still equal to the old default is updated, and a value the player chose is kept. (0.2.2 shipped the willow
+shape without this at first, and the user's world kept the old willow factors.)
+
 ## Data flow for the defaults
 
 ```

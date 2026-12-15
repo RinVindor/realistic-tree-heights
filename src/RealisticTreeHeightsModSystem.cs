@@ -324,6 +324,32 @@ public class RealisticTreeHeightsModSystem : ModSystem
         return n;
     }
 
+    /// <summary>
+    /// Defaults that a newer version replaced: (config table, generator, old default). The config file
+    /// holds every default it was first written with, so without this a changed default would never
+    /// reach an existing install. A value still equal to its old default is updated; a value the player
+    /// set themselves is kept. Add a row here whenever a default in factors.json or widths.json changes.
+    /// </summary>
+    private static readonly (string table, string key, float old)[] SupersededDefaults =
+    {
+        ("Generators", "game:willow", 2.48f),   // 0.2.2: willow reshaped, height factor 1.5
+        ("CrownFactors", "game:willow", 1.62f), // 0.2.2: crown factor 2.5
+    };
+
+    private static void UpdateOldDefaults(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
+    {
+        foreach (var (t, key, old) in SupersededDefaults)
+        {
+            if (t != table || !defaults.TryGetValue(key, out float now)) continue;
+            foreach (var k in new List<string>(values.Keys))
+            {
+                if (new AssetLocation(k).ToString() != key || Math.Abs(values[k] - old) > 0.001f) continue;
+                values[k] = now;
+                api.Logger.Notification("[RealisticTreeHeights] {0} {1}: old default {2} updated to {3}", table, k, old, now);
+            }
+        }
+    }
+
     private static TreeHeightConfig LoadConfig(ICoreServerAPI api)
     {
         TreeHeightConfig cfg = null;
@@ -337,6 +363,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
         cfg.Generators ??= new Dictionary<string, float>();
         cfg.CrownFactors ??= new Dictionary<string, float>();
         cfg.TrunkDiameters ??= new Dictionary<string, float>();
+        UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
+        UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
+        UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
         // Write the file back so settings added in a newer version show up in it.
         try { api.StoreModConfig(cfg, ConfigFile); } catch (Exception e) { api.Logger.Warning("[RealisticTreeHeights] Could not update ModConfig/{0}: {1}", ConfigFile, e.Message); }
         return cfg;

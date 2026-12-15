@@ -10,6 +10,7 @@ Updated 2026-12-15. Update this file at the end of every session.
 | 0.2.0 | 2026-12-15 | `RealisticWidths` (on by default): wider crowns via `CrownFactors`, thick trunks via `TrunkDiameters` |
 | 0.2.1 | 2026-12-15 | 2x2 trunks hold until halfway into the crown |
 | 0.2.2 | 2026-12-15 | `RealisticShapes` (on by default): willow reshaped to a short trunk under a domed weeping crown (`src/Shapes.cs`); willow factors hand-set (height 1.5, crown 2.5) |
+| 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 
 Both zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.2.0.
 
