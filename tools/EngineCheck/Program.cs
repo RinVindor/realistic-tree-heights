@@ -45,13 +45,15 @@ foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").O
     Console.WriteLine($"| {name} | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
     modType.GetMethod("ApplyWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var w = Measure(c, name, mn, mx, bon, n);
-    widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {s.blocks} -> {w.blocks} |");
+    widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {w.core} | {s.blocks} -> {w.blocks} |");
 }
 Console.WriteLine();
 Console.WriteLine("Widths (RealisticWidths on), compared with heights only. Crown = median widest extent in blocks; trunk = log blocks at 1 m above ground, median (max).");
 Console.WriteLine();
-Console.WriteLine("| Generator | Height median | Crown | Trunk blocks at the base | Blocks per tree |");
-Console.WriteLine("| --- | --- | --- | --- | --- |");
+Console.WriteLine("2x2 core = trees with a 2x2 base: share of trees, and median height of the 2x2 as a share of the log trunk's height (the main trunk's logs, counted from the ground).");
+Console.WriteLine();
+Console.WriteLine("| Generator | Height median | Crown | Trunk blocks at the base | 2x2 core | Blocks per tree |");
+Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
 foreach (var row in widthRows) Console.WriteLine(row);
 Console.WriteLine();
 
@@ -73,17 +75,21 @@ static TreeGenConfig Load(string file)
     var c = JsonConvert.DeserializeObject<TreeGenConfig>(File.ReadAllText(file));
     typeof(TreeGenConfig).GetMethod("Init", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(c, new object[] { new AssetLocation("x"), ConsoleLogger.Create() });
     var b = c.treeBlocks;
-    b.logBlockId = 1; b.otherLogBlockId = 1; b.leavesBlockId = 2; b.topLeavesBlockId = 2; b.leavesBranchyBlockId = 2;
+    // Field names differ between game versions (1.22.7 has no topLeavesBlockId), so set what exists.
+    foreach (var (f, v) in new[] { ("logBlockId", 1), ("otherLogBlockId", 1), ("leavesBlockId", 2), ("topLeavesBlockId", 2), ("leavesBranchyBlockId", 2) })
+        typeof(TreeGenBlocks).GetField(f)?.SetValue(b, v);
     b.trunkSegmentBlockIds = new[] { 1, 1, 1, 1 };
     typeof(TreeGenBlocks).GetField("leavesByLevel", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public).SetValue(b, new[] { new[] { 2 } });
     return c;
 }
 
-static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseMax) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
+static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseMax, string core) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
 {
     var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
     var gen = new TreeGen(c, 0, ffs);
     var rnd = new Random(1);
+    int cx = 5000 + (int)Math.Floor(c.trunks[0].dx), cz = 5000 + (int)Math.Floor(c.trunks[0].dz);
+    var coreShares = new List<double>();
     var heights = new List<int>(); var blocks = new List<int>(); var crowns = new List<int>(); var bases = new List<int>();
     for (int i = 0; i < n; i++)
     {
@@ -94,9 +100,14 @@ static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseM
         heights.Add(fw.MaxY < 0 ? 0 : fw.MaxY - 100); blocks.Add(fw.Count);
         crowns.Add(fw.Count == 0 ? 0 : Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1);
         bases.Add(fw.LogsAt(101));
+        int logTop = fw.ColumnTop(cx, cz, 101);
+        int coreTop = Math.Min(Math.Min(fw.ColumnTop(cx, cz, 101), fw.ColumnTop(cx + 1, cz, 101)), Math.Min(fw.ColumnTop(cx, cz + 1, 101), fw.ColumnTop(cx + 1, cz + 1, 101)));
+        if (coreTop >= 101 && logTop >= 101) coreShares.Add((coreTop - 100.0) / (logTop - 100.0));
     }
+    coreShares.Sort();
+    string core = coreShares.Count == 0 ? "-" : $"{100 * coreShares.Count / n}% of trees, {coreShares[coreShares.Count / 2]:P0} up";
     heights.Sort(); blocks.Sort(); crowns.Sort(); bases.Sort();
-    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1]);
+    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1], core);
 }
 
 /// <summary>Prints warnings and errors; ignores everything else.</summary>
@@ -117,6 +128,12 @@ public class FakeWorld : DispatchProxy
     readonly HashSet<(int, int, int)> placed = new();
     readonly Dictionary<(int, int, int), int> ids = new();
     public int LogsAt(int y) => ids.Count(kv => kv.Key.Item2 == y && kv.Value == 1);
+    /// <summary>Top of the unbroken run of logs in column (x, z) from y up, or y - 1 if there is no log at y.</summary>
+    public int ColumnTop(int x, int z, int y)
+    {
+        while (ids.TryGetValue((x, y, z), out int id) && id == 1) y++;
+        return y - 1;
+    }
     static readonly Block air = new Block { BlockId = 0, BlockMaterial = EnumBlockMaterial.Air };
     static readonly Block wood = new Block { BlockId = 1, BlockMaterial = EnumBlockMaterial.Wood };
     static readonly Block leaves = new Block { BlockId = 2, BlockMaterial = EnumBlockMaterial.Leaves };
