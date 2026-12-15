@@ -41,9 +41,11 @@ foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").O
     var v = Measure(Load(file), name, mn, mx, bon, n);
     var c = Load(file);
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+    modType.GetMethod("ShapeBeforeWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var s = Measure(c, name, mn, mx, bon, n);
     Console.WriteLine($"| {name} | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
     modType.GetMethod("ApplyWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+    modType.GetMethod("ShapeAfterWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var w = Measure(c, name, mn, mx, bon, n);
     widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {w.core} | {s.blocks} -> {w.blocks} |");
 }

@@ -22,8 +22,9 @@ TARGETS = {
     'acacia': 12, 'pricklymoses': 3.5, 'truemulga': 10,
     'purpleheart': 40, 'ebony': 20,
     'kapok': 50, 'vineykapok': 25, 'largekapok': 65, 'largekapok2': 65, 'oldkapok': 60,
-    'willow': 17.5,
 }
+# Set by hand in factors.json, not calibrated: willow 1.5. Its shape is changed by src/Shapes.cs (short
+# trunk, domed weeping crown), which sim.py doesn't model; checked with tools/EngineCheck instead.
 # Which treengenproperties entry describes the "typical" tree (index among entries for that generator).
 ENTRY = {'oldenglishoak': 1}
 

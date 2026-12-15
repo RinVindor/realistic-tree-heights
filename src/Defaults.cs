@@ -43,7 +43,7 @@ public static class Defaults
         ["game:truemulga"] = 3.96f,
         ["game:vineykapok"] = 5.29f,
         ["game:walnut"] = 2.26f,
-        ["game:willow"] = 2.48f,
+        ["game:willow"] = 1.5f,
     };
 
     public readonly record struct VanillaTree(float SizeMultiplier, float TrunkWidthLoss);
@@ -103,7 +103,7 @@ public static class Defaults
         ["game:silverbirch"] = 1.41f,
         ["game:sugarmaple"] = 1.58f,
         ["game:walnut"] = 1.5f,
-        ["game:willow"] = 1.62f,
+        ["game:willow"] = 2.5f,
     };
 
     /// <summary>Real trunk diameter in metres at breast height of a typical tree, for generators that get trunks wider than 1 block.</summary>

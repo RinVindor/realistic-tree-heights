@@ -46,6 +46,24 @@ is the why behind the code.
   (their width comes from leaning or forked trunks). Kapok aims at a 20 m crown: 30 m cost over ten times
   the blocks.
 
+## Shapes (`RealisticShapes`)
+
+- `src/Shapes.cs` changes the branching of generators that look wrong at real size. Order per generator:
+  `Scale` (height), `ShapeBeforeWidths`, `ApplyWidths`, `ShapeAfterWidths`. Trunk changes go before
+  widths so trunk columns copy the reshaped main trunk; anything that depends on the crown factor goes
+  after.
+- A shape only applies if the config still has the vanilla layout it was made for (`Shapes.Fits`), so a
+  tree another mod rebuilt is left alone.
+- Only the willow so far (1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
+  `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
+  taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,
+  width x0.9 per limb), starts limbs at 0.55 rad from vertical bending outwards (`angleVertEvolve` linear
+  1.1), and grows the hanging branches (branches[1], `gravityDrag` 2) from 30% out each limb, wider towards
+  the tip (`branchWidthMultiplierEvolve` linear 3 from 0.3), at 1.3x vanilla length whatever the crown
+  factor.
+- `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
+  checked with EngineCheck.
+
 ## Data flow for the defaults
 
 ```

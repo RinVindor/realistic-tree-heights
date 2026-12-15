@@ -104,7 +104,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
             if (scaled.TryGetValue(cfg, out _)) continue;
             scaled.Add(cfg, null);
             bool changed = Scale(kv.Key, cfg);
+            changed |= ShapeBeforeWidths(kv.Key, cfg);
             if (config.RealisticWidths) changed |= ApplyWidths(kv.Key, cfg);
+            ShapeAfterWidths(kv.Key, cfg);
             if (changed) count++;
         }
         if (count > 0) log.Notification("[RealisticTreeHeights] Changed {0} tree generators.", count);
@@ -187,6 +189,29 @@ public class RealisticTreeHeightsModSystem : ModSystem
         if (config.LogChanges)
             log.Notification("[RealisticTreeHeights] {0}: height x{1:0.##} ({2}{3})", key, factor, reason, curved ? ", widthlossCurve set to 1" : "");
         return true;
+    }
+
+    /// <summary>
+    /// Species-specific branching changes (see <see cref="Shapes"/>), for trees whose vanilla structure
+    /// looks wrong once it is real size. Runs after the height change and before widths.
+    /// </summary>
+    internal static bool ShapeBeforeWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (!config.RealisticShapes) return false;
+        string key = code.ToString();
+        if (!Shapes.ApplyBeforeWidths(key, cfg)) return false;
+        if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: reshaped to the real species' form", key);
+        return true;
+    }
+
+    /// <summary>The part of a shape that depends on the crown factor. Runs after widths.</summary>
+    internal static void ShapeAfterWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (!config.RealisticShapes) return;
+        string key = code.ToString();
+        float crown = 1f;
+        if (config.RealisticWidths && crownFactors.TryGetValue(key, out float c) && c > 0) crown = GameMath.Clamp(c, 0.1f, 10f);
+        Shapes.ApplyAfterWidths(key, cfg, crown);
     }
 
     // Extra trunk columns by level: the real diameter (m) at which a level appears, and its cells as
