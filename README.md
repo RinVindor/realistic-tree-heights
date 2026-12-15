@@ -2,8 +2,10 @@
 
 A small server-side Vintage Story mod that grows trees to their real-life height, with 1 block = 1 m.
 A typical English oak becomes about 25 m instead of 9 m, a coast redwood about 75 m instead of 30 m.
+Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks grow trunks wider than
+one block, and crowns that are too narrow for their species spread wider.
 
-Works with Vintage Story **1.22.x** and **1.23**. Only the server (or single-player) needs it.
+Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Only the server (or single-player) needs it.
 
 ## How it works
 
@@ -41,6 +43,9 @@ Because it works on the loaded generators rather than on vanilla files:
 | `CompensateForOtherTreeMods` | `true` | See above. |
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
+| `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
+| `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
+| `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 
 Generator keys are codes like `game:englishoak` or `somemod:sometree`; a key without a domain means `game:`.
 To find a modded generator's code, look for `[RealisticTreeHeights] <code>: ...` lines in `server-main.log`.
@@ -97,12 +102,67 @@ Set by hand: `dwarfbirch` and `sugarmaplesmall` stay as they are (shrubs; a smal
 placing any blocks), `deadacacia` 1.89 (as acacia), `deadkapok` 2.5 (the snag stays below the living canopy). Ferns and bamboo don't use
 treegen files.
 
+## Widths
+
+With `RealisticWidths` on (the default), two more changes are made after the height change.
+
+**Crowns.** Each branch's `widthLoss` is divided by the generator's crown factor, so branches grow that
+much longer. Trunk height doesn't change. Calibrated so the median crown reaches a typical real crown
+width, checked with the game's `TreeGen`:
+
+| Generator | Real crown, m | Crown with heights only -> with widths, blocks | Crown factor | Blocks per tree |
+| --- | --- | --- | --- | --- |
+| englishoak | 15-25 (forest 10-15) | 9 -> 15 | 1.74 | 515 -> 1373 |
+| norwaymaple | 10-15 | 5 -> 11 | 2.5 | 84 -> 383 |
+| sugarmaple | 11-15 | 7 -> 12 | 1.58 | 144 -> 277 |
+| walnut | 12-20 | 9 -> 15 | 1.5 | 286 -> 581 |
+| kapok | 20-40 | 7 -> 19 | 2.63 | 180 -> 812 |
+| purpleheart | 15-20 | 11 -> 14 | 1.31 | 321 -> 504 |
+| willow | 10-20 | 7 -> 11 | 1.62 | 99 -> 227 |
+| riverbirch | 12-18 | 7 -> 11 | 1.9 | 66 -> 185 |
+| silverbirch | 8-12 | 7 -> 9 | 1.41 | 80 -> 140 |
+| crimsonkingmaple | 8-12 | 7 -> 9 | 1.48 | 93 -> 158 |
+| ebony | 8-12 | 9 -> 9 | 1.17 | 185 -> 230 |
+| scotspine | 6-10 | 10 -> 7 | 0.77 | 111 -> 81 |
+
+Conifers, acacia and the large kapoks are already about right and are left alone. Himalayan birch,
+Japanese maple, the old English oak and the viney kapok get their width from leaning or forked trunks,
+which shorter branches can't narrow, so they are left alone too. A wider kapok crown (real ones reach
+40 m) would cost over ten times the blocks per tree, so kapok aims at the low end, 20 m.
+
+**Trunks.** For generators listed in `TrunkDiameters`, extra trunk columns are added around the main
+trunk, level by level: 2x2 from a real diameter of 1.6 m, a round 4-wide trunk from 2.8 m, a full 4x4
+from 3.8 m and a round 6-wide base from 4.8 m. The trunk width at the base of a typical tree stands for
+the configured diameter, and each level's columns only place logs while the trunk is still that wide.
+So bigger trees of a kind get a wider base, small ones stay 1 block wide, and the trunk narrows with
+height. The extra columns are plain grown logs of the tree's wood, grow straight up, carry no branches,
+and end in logs, not leaves.
+
+| Generator | Real trunk, m | Diameter setting, m | Trunk blocks at the base, median (largest) |
+| --- | --- | --- | --- |
+| redwoodpine | 3-5 (8.9) | 4.0 | 16 (24), was 4 |
+| largekapok / largekapok2 | up to 3 above buttresses | 3.0 | 12, was 4 |
+| oldenglishoak | 2-4 | 3.0 | 12, was 4 |
+| kapok | up to 3 above buttresses | 2.0 | 4 (16), was 1 |
+| baldcypress / baldcypressswamp | 1-2, flared base | 1.6 | 1 (4) |
+| purpleheart | 1-1.5 | 1.4 | 1 (4) |
+| willow | 1-2 | 1.3 | 1 (4) |
+| englishoak | 1-1.5 | 1.2 | 1 (4) |
+| fir | up to 1.5 (3.8) | 1.2 | 1 (4) |
+| walnut | 0.6-1 (1.5) | 1.0 | 1 (4) |
+
+Other trees keep 1-block trunks: a block is the smallest step, so birches and small maples can't get
+thinner. To give a modded tree a thick trunk, add its generator code to `TrunkDiameters`.
+
 ## Things to know
 
 - Big trees reach past their chunk and need more blocks per tree, so world generation is somewhat slower.
 - Default world height is 256 with sea level near 110. The tallest redwoods and kapoks can reach the top
   of the world on high ground; the game simply stops placing blocks there.
-- Trunks stay 1 block wide (redwood 2x2). Only height changes.
+- Wider crowns place more leaves (see the widths tables), which adds to worldgen time. Turn
+  `RealisticWidths` off, or lower single `CrownFactors`, if world generation gets too slow.
+- A tree with more than one trunk column grows through solid blocks in its way instead of stopping, as
+  vanilla redwoods already do. Thick trunks can cut into cliffs.
 - Vanilla also spawns small oaks and kapoks from its shrub list. They use the same generators, so they
   scale too and read as young trees.
 - Only trees built from `worldgen/treegen/*.json` are affected. Generators written as code (vanilla ferns
@@ -128,9 +188,11 @@ drop it in `VintagestoryData/Mods`.
   90th percentile and max height per generator. `N=<samples>`, `ONLY=<gen1,gen2>`.
 - `calibrate.py <treegen dir> <treengenproperties.json> [N]`: finds each generator's factor for its target
   height (targets are in the file) and prints the table and JSON.
-- `gen_defaults.py <treegen dir> tools/factors.json src/Defaults.cs`: writes the built-in defaults.
+- `calibrate_widths.py <treegen dir> <treengenproperties.json> [N]`: finds the crown factors for the real crown
+  widths in the file, reports trunk widths, and prints the JSON for `widths.json`.
+- `gen_defaults.py <treegen dir> tools/factors.json src/Defaults.cs tools/widths.json`: writes the built-in defaults.
 - `EngineCheck/`: grows every vanilla tree with the game's real `TreeGen` code in an empty in-memory world,
-  before and after the mod's scaling, and prints the heights. Takes seconds. Run
+  before and after the mod's scaling, and prints the heights, then crown and trunk widths. Takes seconds. Run
   `dotnet run -c Release -p:VintageStoryPath=<game folder> -- <game folder> [samples]`
   (needs `Lib/protobuf-net.dll` from the game too).
 - `patch.py`: applies another mod's JSON patches to copies of vanilla files, to simulate them.

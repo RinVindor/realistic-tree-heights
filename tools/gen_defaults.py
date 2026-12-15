@@ -1,11 +1,13 @@
 """Write src/Defaults.cs from calibrated factors and the vanilla treegen files.
 
-Usage: python gen_defaults.py <treegen dir> <factors.json> <out .cs>
+Usage: python gen_defaults.py <treegen dir> <factors.json> <out .cs> [widths.json]
 factors.json: {"englishoak": 2.86, ...} as printed by calibrate.py (plus any hand-set entries).
+widths.json: {"crown": {...}, "trunk": {...}, "typicalSize": {...}} as printed by calibrate_widths.py.
 """
 import sys, os, glob, json, json5
 tg, fac_path, out = sys.argv[1:4]
 factors = json.load(open(fac_path))
+widths = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else {'crown': {}, 'trunk': {}, 'typicalSize': {}}
 van = []
 for f in sorted(glob.glob(os.path.join(tg, '*.json'))):
     c = json5.load(open(f)); t = c['trunks'][0]
@@ -23,5 +25,15 @@ L.append('    public readonly record struct VanillaTree(float SizeMultiplier, fl
 L.append('    /// <summary>Unmodified vanilla values (1.22.x / 1.23), used to notice when another mod changed a tree.</summary>')
 L.append('    public static readonly Dictionary<string, VanillaTree> Vanilla = new()\n    {')
 for g, sm, wl in van: L.append(f'        ["game:{g}"] = new({sm}f, {wl}f),')
-L.append('    };\n}')
+L.append('    };\n')
+def table(name, doc, d):
+    L.append(f'    /// <summary>{doc}</summary>')
+    L.append(f'    public static readonly Dictionary<string, float> {name} = new()\n    {{')
+    for g in sorted(d): L.append(f'        ["game:{g}"] = {d[g]}f,')
+    L.append('    };\n')
+table('CrownFactors', 'Crown width factor per vanilla generator (branch widthLoss is divided by it), calibrated with tools/calibrate_widths.py.', widths['crown'])
+table('TrunkDiameters', 'Real trunk diameter in metres at breast height of a typical tree, for generators that get trunks wider than 1 block.', widths['trunk'])
+table('TypicalSizes', 'Median worldgen size per vanilla generator, used to match TrunkDiameters to the trunk width at the base.', widths['typicalSize'])
+L[-1] = L[-1].rstrip('\n')
+L.append('}')
 open(out, 'w').write('\n'.join(L) + '\n')

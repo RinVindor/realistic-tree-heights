@@ -38,4 +38,27 @@ public class TreeHeightConfig
     /// falls back to the built-in default.
     /// </summary>
     public Dictionary<string, float> Generators = new(Defaults.Factors);
+
+    /// <summary>
+    /// Make trunks and crowns closer to real widths too: big trees get trunks wider than 1 block,
+    /// and crowns that are too narrow for their real species get longer branches. Set to false to
+    /// keep vanilla widths and change heights only.
+    /// </summary>
+    public bool RealisticWidths = true;
+
+    /// <summary>
+    /// Crown width factor per generator: every branch's widthLoss is divided by it, so branches grow
+    /// that many times longer. 1.0 leaves the crown as it is. Leaves per tree grow faster than the
+    /// factor (about its square), so large values cost worldgen time.
+    /// </summary>
+    public Dictionary<string, float> CrownFactors = new(Defaults.CrownFactors);
+
+    /// <summary>
+    /// Real trunk diameter in metres, at breast height, of a typical tree of each generator. Trees with
+    /// an entry get extra trunk columns: 2x2 from 1.6 m, a round 4-wide trunk from 2.8 m, a full 4x4
+    /// from 3.8 m and a round 6-wide base from 4.8 m. Larger trees of a generator get a wider base,
+    /// smaller ones stay 1 block, and the extra columns end lower than the main trunk, so the trunk
+    /// narrows with height. 0 or no entry keeps the generator's own trunk.
+    /// </summary>
+    public Dictionary<string, float> TrunkDiameters = new(Defaults.TrunkDiameters);
 }

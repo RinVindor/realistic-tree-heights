@@ -91,3 +91,89 @@ Output of `python calibrate.py <treegen dir> <treengenproperties.json> 150` on V
 | willow | 17.5 | 2.48 | 8 / 11 / 14 | 17 / 25 / 32 | 9 -> 9 | 186 -> 212 |
 
 Set by hand (not calibrated): `dwarfbirch` 1.0 and `sugarmaplesmall` 1.0 (shrubs, left as they are), `deadacacia` 1.89 (same as acacia), `deadkapok` 2.5 (snag stays below the living canopy).
+
+## Widths
+
+`tools/EngineCheck` with 200 trees per generator on Vintage Story 1.23.0-pre4 files, with the height factors applied.
+
+| Generator | Height median | Crown | Trunk blocks at the base | Blocks per tree |
+| --- | --- | --- | --- | --- |
+| acacia | 12 -> 12 | 16 -> 16 | 1 (1) -> 1 (1) | 106 -> 106 |
+| baldcypress | 29 -> 29 | 9 -> 9 | 1 (1) -> 1 (4) | 72 -> 74 |
+| baldcypressswamp | 30 -> 30 | 9 -> 9 | 1 (1) -> 1 (4) | 72 -> 74 |
+| bristleconepine | 9 -> 9 | 5 -> 5 | 1 (1) -> 1 (1) | 37 -> 37 |
+| crimsonkingmaple | 13 -> 13 | 7 -> 9 | 1 (1) -> 1 (1) | 93 -> 158 |
+| deadacacia | 7 -> 7 | 4 -> 4 | 1 (1) -> 1 (1) | 10 -> 10 |
+| deadkapok | 30 -> 30 | 5 -> 5 | 1 (1) -> 1 (1) | 65 -> 65 |
+| deepforestlarch | 36 -> 36 | 6 -> 6 | 1 (1) -> 1 (1) | 57 -> 57 |
+| dwarfbirch | 2 -> 2 | 5 -> 5 | 0 (1) -> 0 (1) | 14 -> 14 |
+| ebony | 19 -> 19 | 9 -> 9 | 1 (1) -> 1 (1) | 185 -> 230 |
+| englishoak | 25 -> 25 | 9 -> 15 | 1 (1) -> 1 (4) | 515 -> 1373 |
+| fir | 39 -> 39 | 9 -> 9 | 1 (1) -> 1 (4) | 417 -> 417 |
+| greenspirecypress | 25 -> 25 | 1 -> 1 | 0 (1) -> 0 (1) | 25 -> 25 |
+| himalayanbirch | 17 -> 17 | 10 -> 10 | 1 (1) -> 1 (1) | 57 -> 57 |
+| japanesemaple | 8 -> 8 | 9 -> 9 | 4 (7) -> 4 (7) | 81 -> 81 |
+| kapok | 52 -> 53 | 7 -> 19 | 1 (1) -> 4 (16) | 180 -> 812 |
+| larch | 32 -> 32 | 7 -> 7 | 1 (1) -> 1 (1) | 133 -> 133 |
+| largekapok | 64 -> 64 | 24 -> 24 | 4 (4) -> 12 (12) | 2594 -> 2650 |
+| largekapok2 | 65 -> 65 | 23 -> 23 | 4 (4) -> 12 (12) | 2541 -> 2581 |
+| mountainmaple | 6 -> 6 | 5 -> 5 | 1 (1) -> 1 (1) | 42 -> 42 |
+| mountainpine | 11 -> 11 | 5 -> 5 | 1 (1) -> 1 (1) | 24 -> 24 |
+| norwaymaple | 25 -> 25 | 5 -> 11 | 1 (1) -> 1 (1) | 84 -> 383 |
+| oldenglishoak | 30 -> 30 | 38 -> 38 | 4 (4) -> 12 (12) | 2105 -> 2129 |
+| oldkapok | 60 -> 60 | 30 -> 30 | 4 (4) -> 4 (4) | 4910 -> 4910 |
+| pricklymoses | 4 -> 4 | 3 -> 3 | 0 (0) -> 0 (0) | 10 -> 10 |
+| purpleheart | 40 -> 40 | 11 -> 14 | 1 (1) -> 1 (4) | 321 -> 504 |
+| redwoodpine | 74 -> 74 | 16 -> 16 | 4 (4) -> 16 (24) | 553 -> 749 |
+| riverbirch | 20 -> 20 | 7 -> 11 | 1 (1) -> 1 (1) | 66 -> 185 |
+| scotspine | 28 -> 28 | 10 -> 7 | 1 (1) -> 1 (1) | 111 -> 81 |
+| silverbirch | 19 -> 19 | 7 -> 9 | 1 (1) -> 1 (1) | 80 -> 140 |
+| sugarmaple | 25 -> 25 | 7 -> 12 | 1 (1) -> 1 (1) | 144 -> 277 |
+| sugarmaplesmall | 4 -> 4 | 4 -> 4 | 0 (3) -> 0 (3) | 14 -> 14 |
+| truemulga | 10 -> 10 | 6 -> 6 | 1 (1) -> 1 (1) | 16 -> 16 |
+| vineykapok | 25 -> 25 | 21 -> 21 | 1 (1) -> 1 (1) | 114 -> 114 |
+| walnut | 23 -> 23 | 9 -> 15 | 1 (1) -> 1 (4) | 286 -> 581 |
+| willow | 17 -> 17 | 7 -> 11 | 1 (1) -> 1 (4) | 99 -> 227 |
+
+`python calibrate_widths.py <treegen dir> <treengenproperties.json> 120` (simulator):
+
+| Generator | Crown target m | Crown factor | Crown with heights only -> with widths, m | Trunk diameter m | Trunk blocks at the base, median (max) | Blocks per tree |
+| --- | --- | --- | --- | --- | --- | --- |
+| acacia | - | 1.0 | 19 -> 19 | - | 1 -> 1 (1) | 288 -> 288 |
+| baldcypress | - | 1.0 | 10 -> 10 | 1.6 | 1 -> 1 (4) | 87 -> 91 |
+| baldcypressswamp | - | 1.0 | 10 -> 10 | 1.6 | 1 -> 4 (4) | 88 -> 92 |
+| bristleconepine | - | 1.0 | 6 -> 6 | - | 1 -> 1 (1) | 47 -> 47 |
+| crimsonkingmaple | 10 | 1.48 | 8 -> 11 | - | 1 -> 1 (1) | 159 -> 290 |
+| deadacacia | - | 1.0 | 7 -> 7 | - | 1 -> 1 (1) | 16 -> 16 |
+| deadkapok | - | 1.0 | 6 -> 6 | - | 1 -> 1 (1) | 64 -> 64 |
+| deepforestlarch | - | 1.0 | 8 -> 8 | - | 1 -> 1 (1) | 65 -> 65 |
+| dwarfbirch | - | 1.0 | 4 -> 4 | - | 0 -> 0 (1) | 12 -> 12 |
+| ebony | 10 | 1.17 | 9 -> 10 | - | 1 -> 1 (1) | 223 -> 296 |
+| englishoak | 16 | 1.74 | 11 -> 16 | 1.2 | 1 -> 1 (4) | 1304 -> 3332 |
+| fir | - | 1.0 | 10 -> 10 | 1.2 | 1 -> 1 (4) | 572 -> 608 |
+| greenspirecypress | - | 1.0 | 2 -> 2 | - | 0 -> 0 (1) | 28 -> 28 |
+| himalayanbirch | 10 | 0.25 | 20 -> 15 | - | 1 -> 1 (1) | 100 -> 22 |
+| japanesemaple | 8 | 0.25 | 13 -> 9 | - | 4 -> 4 (7) | 150 -> 42 |
+| kapok | 30 | 4.32 | 9 -> 30 | 2.0 | 1 -> 4 (16) | 316 -> 10192 |
+| larch | - | 1.0 | 8 -> 8 | - | 1 -> 1 (1) | 152 -> 152 |
+| largekapok | 32 | 1.4 | 25 -> 32 | 3.0 | 4 -> 12 (12) | 13870 -> 42416 |
+| largekapok2 | 32 | 1.43 | 24 -> 32 | 3.0 | 4 -> 12 (12) | 8979 -> 29997 |
+| mountainmaple | - | 1.0 | 5 -> 5 | - | 1 -> 1 (1) | 81 -> 81 |
+| mountainpine | - | 1.0 | 9 -> 9 | - | 1 -> 1 (1) | 22 -> 22 |
+| norwaymaple | 12 | 2.5 | 5 -> 14 | - | 1 -> 1 (1) | 144 -> 1026 |
+| oldenglishoak | 30 | 0.25 | 42 -> 42 | 3.0 | 4 -> 12 (12) | 4185 -> 364 |
+| oldkapok | - | 1.0 | 29 -> 29 | - | 4 -> 4 (4) | 7698 -> 7698 |
+| pricklymoses | - | 1.0 | 4 -> 4 | - | 0 -> 0 (0) | 12 -> 12 |
+| purpleheart | 16 | 1.31 | 12 -> 16 | 1.4 | 1 -> 1 (4) | 508 -> 940 |
+| redwoodpine | - | 1.0 | 16 -> 17 | 4.0 | 4 -> 16 (24) | 578 -> 838 |
+| riverbirch | 14 | 1.9 | 11 -> 14 | - | 1 -> 1 (1) | 113 -> 390 |
+| scotspine | 8 | 0.77 | 10 -> 8 | - | 1 -> 1 (1) | 130 -> 88 |
+| silverbirch | 10 | 1.41 | 8 -> 10 | - | 1 -> 1 (1) | 139 -> 214 |
+| sugarmaple | 13 | 1.58 | 8 -> 14 | - | 1 -> 1 (1) | 170 -> 536 |
+| sugarmaplesmall | - | 1.0 | 6 -> 6 | - | 0 -> 0 (1) | 18 -> 18 |
+| truemulga | - | 1.0 | 12 -> 12 | - | 1 -> 1 (1) | 19 -> 19 |
+| vineykapok | 15 | 0.25 | 23 -> 21 | - | 1 -> 1 (1) | 144 -> 107 |
+| walnut | 15 | 1.5 | 11 -> 15 | 1.0 | 1 -> 1 (4) | 376 -> 784 |
+| willow | 14 | 1.62 | 8 -> 13 | 1.3 | 1 -> 1 (4) | 197 -> 528 |
+
+That run had crown targets for more generators; the ones dropped from `widths.json` are explained in calibrate_widths.py. Kapok was rerun with a 20 m target: factor 2.63.
