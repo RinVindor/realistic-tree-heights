@@ -25,6 +25,8 @@ public class RealisticTreeHeightsModSystem : ModSystem
     private static ILogger log;
     private static TreeHeightConfig config;
     private static Dictionary<string, float> factors;
+    private static Dictionary<string, float> crownFactors;
+    private static Dictionary<string, float> trunkDiameters;
     private static readonly ConditionalWeakTable<TreeGenConfig, object> scaled = new();
     private static readonly FieldInfo configField = AccessTools.Field(typeof(TreeGen), "config");
 
@@ -52,6 +54,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
         factors = new Dictionary<string, float>();
         foreach (var kv in Defaults.Factors) factors[new AssetLocation(kv.Key).ToString()] = kv.Value;
         foreach (var kv in config.Generators) factors[new AssetLocation(kv.Key).ToString()] = kv.Value;
+        crownFactors = Normalise(Defaults.CrownFactors, config.CrownFactors);
+        trunkDiameters = Normalise(Defaults.TrunkDiameters, config.TrunkDiameters);
+        if (!config.RealisticWidths) api.Logger.Notification("[RealisticTreeHeights] RealisticWidths is off: heights only, trunk and crown widths stay vanilla.");
 
         // The game (re)builds its tree generators in TreeGeneratorsUtil.LoadTreeGenerators: at worldgen
         // start, and on /wgen treegen reload. Scale right after every call.
@@ -70,6 +75,16 @@ public class RealisticTreeHeightsModSystem : ModSystem
         log = null;
         config = null;
         factors = null;
+        crownFactors = null;
+        trunkDiameters = null;
+    }
+
+    private static Dictionary<string, float> Normalise(Dictionary<string, float> defaults, Dictionary<string, float> configured)
+    {
+        var d = new Dictionary<string, float>();
+        foreach (var kv in defaults) d[new AssetLocation(kv.Key).ToString()] = kv.Value;
+        if (configured != null) foreach (var kv in configured) d[new AssetLocation(kv.Key).ToString()] = kv.Value;
+        return d;
     }
 
     private static void AfterLoadTreeGenerators()
@@ -88,9 +103,11 @@ public class RealisticTreeHeightsModSystem : ModSystem
             if (configField.GetValue(gen) is not TreeGenConfig cfg) continue;
             if (scaled.TryGetValue(cfg, out _)) continue;
             scaled.Add(cfg, null);
-            if (Scale(kv.Key, cfg)) count++;
+            bool changed = Scale(kv.Key, cfg);
+            if (config.RealisticWidths) changed |= ApplyWidths(kv.Key, cfg);
+            if (changed) count++;
         }
-        if (count > 0) log.Notification("[RealisticTreeHeights] Scaled {0} tree generators.", count);
+        if (count > 0) log.Notification("[RealisticTreeHeights] Changed {0} tree generators.", count);
     }
 
     internal static bool Scale(AssetLocation code, TreeGenConfig cfg)
@@ -172,6 +189,87 @@ public class RealisticTreeHeightsModSystem : ModSystem
         return true;
     }
 
+    // Extra trunk columns by level: the real diameter (m) at which a level appears, and its cells as
+    // (x, z) offsets from the main trunk's block. 2x2, then a round 4-wide trunk, a full 4x4, and a
+    // round 6-wide base. tools/sim.py uses the same table.
+    private static readonly (float diameter, (int x, int z)[] cells)[] Levels =
+    {
+        (1.6f, new[] { (1, 0), (0, 1), (1, 1) }),
+        (2.8f, new[] { (-1, 0), (-1, 1), (2, 0), (2, 1), (0, -1), (1, -1), (0, 2), (1, 2) }),
+        (3.8f, new[] { (-1, -1), (2, -1), (-1, 2), (2, 2) }),
+        (4.8f, new[] { (-2, 0), (-2, 1), (3, 0), (3, 1), (0, -2), (1, -2), (0, 3), (1, 3) }),
+    };
+
+    /// <summary>Wider crowns (longer branches) and thicker trunks. Runs after the height change.</summary>
+    internal static bool ApplyWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (cfg.trunks == null || cfg.trunks.Length == 0) return false;
+        string key = code.ToString();
+        var parts = new List<string>();
+
+        if (crownFactors.TryGetValue(key, out float crown) && crown > 0 && Math.Abs(crown - 1f) > 0.001f && cfg.branches != null)
+        {
+            crown = GameMath.Clamp(crown, 0.1f, 10f);
+            int n = 0;
+            foreach (var b in cfg.branches)
+            {
+                // A curve below 1 shrinks the loss near the tip; a smaller loss could then never reach zero.
+                if (b.widthlossCurve < 1f) continue;
+                b.widthloss /= crown;
+                if (b.randomWidthLoss != null)
+                {
+                    var r = b.randomWidthLoss; // may be shared with an inherited branch: replace, don't edit
+                    b.randomWidthLoss = new NatFloat(r.avg / crown, r.var / crown, r.dist) { offset = r.offset / crown };
+                }
+                n++;
+            }
+            if (n > 0) parts.Add($"crown x{crown:0.##}");
+        }
+
+        if (trunkDiameters.TryGetValue(key, out float diameter) && diameter > 0)
+        {
+            int added = AddTrunkColumns(key, cfg, diameter);
+            if (added > 0) parts.Add($"trunk {diameter:0.#} m ({added} extra columns)");
+        }
+
+        if (parts.Count == 0) return false;
+        if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: {1}", key, string.Join(", ", parts));
+        return true;
+    }
+
+    /// <summary>
+    /// Adds trunk columns around the main trunk. The trunk width at the base of a typical tree stands
+    /// for the configured real diameter; a level's columns place logs only while the trunk width is at
+    /// least that level's share of it, so the trunk narrows with height and small trees stay thin.
+    /// </summary>
+    internal static int AddTrunkColumns(string key, TreeGenConfig cfg, float diameter)
+    {
+        var main = cfg.trunks[0];
+        float typicalSize = Defaults.TypicalSizes.TryGetValue(key, out float ts) ? ts : 0.6f;
+        float typicalWidth = typicalSize * cfg.sizeMultiplier * main.widthMultiplier + cfg.sizeVar.avg;
+        if (typicalWidth <= 0) return 0;
+
+        int cx = (int)Math.Floor(main.dx), cz = (int)Math.Floor(main.dz);
+        var used = new HashSet<(int, int)>();
+        foreach (var t in cfg.trunks) used.Add(((int)Math.Floor(t.dx), (int)Math.Floor(t.dz)));
+
+        var trunks = new List<TreeGenTrunk>(cfg.trunks);
+        foreach (var (need, cells) in Levels)
+        {
+            if (need > diameter * 3f) break; // even the largest trees of this kind never get that wide
+            float minWidth = Math.Max(0.3f, need / diameter * typicalWidth);
+            foreach (var (ox, oz) in cells)
+            {
+                var cell = (cx + ox, cz + oz);
+                if (!used.Add(cell)) continue;
+                trunks.Add(new TrunkColumn(main, cell.Item1 + 0.5f, cell.Item2 + 0.5f, minWidth));
+            }
+        }
+        int added = trunks.Count - cfg.trunks.Length;
+        cfg.trunks = trunks.ToArray();
+        return added;
+    }
+
     private static float TrunkLoss(TreeGenTrunk t) => t.randomWidthLoss != null ? t.randomWidthLoss.avg : t.widthloss;
 
     /// <summary>Trunk length in blocks for a straight trunk, following TreeGen.growBranch's width loop.</summary>
@@ -199,6 +297,10 @@ public class RealisticTreeHeightsModSystem : ModSystem
             api.StoreModConfig(cfg, ConfigFile);
         }
         cfg.Generators ??= new Dictionary<string, float>();
+        cfg.CrownFactors ??= new Dictionary<string, float>();
+        cfg.TrunkDiameters ??= new Dictionary<string, float>();
+        // Write the file back so settings added in a newer version show up in it.
+        try { api.StoreModConfig(cfg, ConfigFile); } catch (Exception e) { api.Logger.Warning("[RealisticTreeHeights] Could not update ModConfig/{0}: {1}", ConfigFile, e.Message); }
         return cfg;
     }
 }

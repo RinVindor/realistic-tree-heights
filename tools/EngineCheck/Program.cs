@@ -25,6 +25,9 @@ var cfg = new TreeHeightConfig { LogChanges = false };
 SetStatic("config", cfg);
 SetStatic("log", ConsoleLogger.Create());
 SetStatic("factors", Defaults.Factors.ToDictionary(k => new AssetLocation(k.Key).ToString(), k => k.Value));
+SetStatic("crownFactors", Defaults.CrownFactors.ToDictionary(k => new AssetLocation(k.Key).ToString(), k => k.Value));
+SetStatic("trunkDiameters", Defaults.TrunkDiameters.ToDictionary(k => new AssetLocation(k.Key).ToString(), k => k.Value));
+var widthRows = new List<string>();
 
 Console.WriteLine("| Generator | Vanilla median / p90 / max | Scaled median / p90 / max | Blocks vanilla -> scaled |");
 Console.WriteLine("| --- | --- | --- | --- |");
@@ -40,7 +43,17 @@ foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").O
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var s = Measure(c, name, mn, mx, bon, n);
     Console.WriteLine($"| {name} | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
+    modType.GetMethod("ApplyWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+    var w = Measure(c, name, mn, mx, bon, n);
+    widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {s.blocks} -> {w.blocks} |");
 }
+Console.WriteLine();
+Console.WriteLine("Widths (RealisticWidths on), compared with heights only. Crown = median widest extent in blocks; trunk = log blocks at 1 m above ground, median (max).");
+Console.WriteLine();
+Console.WriteLine("| Generator | Height median | Crown | Trunk blocks at the base | Blocks per tree |");
+Console.WriteLine("| --- | --- | --- | --- | --- |");
+foreach (var row in widthRows) Console.WriteLine(row);
+Console.WriteLine();
 
 // Another tree mod already made these trees taller: the result should still land near the same height.
 foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("scotspine", 1.3f, 0.044f), ("redwoodpine", 1.82f, 0.03f) })
@@ -66,12 +79,12 @@ static TreeGenConfig Load(string file)
     return c;
 }
 
-static (int med, int p90, int max, int blocks) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
+static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseMax) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
 {
     var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
     var gen = new TreeGen(c, 0, ffs);
     var rnd = new Random(1);
-    var heights = new List<int>(); var blocks = new List<int>();
+    var heights = new List<int>(); var blocks = new List<int>(); var crowns = new List<int>(); var bases = new List<int>();
     for (int i = 0; i < n; i++)
     {
         float size = mn + (float)rnd.NextDouble() * (mx - mn) + bon * (float)Math.Pow(rnd.NextDouble(), 2);
@@ -79,9 +92,11 @@ static (int med, int p90, int max, int blocks) Measure(TreeGenConfig c, string n
         gen.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
         var fw = (FakeWorld)(object)world;
         heights.Add(fw.MaxY < 0 ? 0 : fw.MaxY - 100); blocks.Add(fw.Count);
+        crowns.Add(fw.Count == 0 ? 0 : Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1);
+        bases.Add(fw.LogsAt(101));
     }
-    heights.Sort(); blocks.Sort();
-    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2]);
+    heights.Sort(); blocks.Sort(); crowns.Sort(); bases.Sort();
+    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1]);
 }
 
 /// <summary>Prints warnings and errors; ignores everything else.</summary>
@@ -98,8 +113,10 @@ public class ConsoleLogger : DispatchProxy
 /// <summary>An empty world 9999 blocks tall that records what the tree generator places.</summary>
 public class FakeWorld : DispatchProxy
 {
-    public int MaxY = -1, Count;
+    public int MaxY = -1, Count, MinX = int.MaxValue, MaxX = int.MinValue, MinZ = int.MaxValue, MaxZ = int.MinValue;
     readonly HashSet<(int, int, int)> placed = new();
+    readonly Dictionary<(int, int, int), int> ids = new();
+    public int LogsAt(int y) => ids.Count(kv => kv.Key.Item2 == y && kv.Value == 1);
     static readonly Block air = new Block { BlockId = 0, BlockMaterial = EnumBlockMaterial.Air };
     static readonly Block wood = new Block { BlockId = 1, BlockMaterial = EnumBlockMaterial.Wood };
     static readonly Block leaves = new Block { BlockId = 2, BlockMaterial = EnumBlockMaterial.Leaves };
@@ -122,7 +139,9 @@ public class FakeWorld : DispatchProxy
                 if (a[1] is BlockPos p)
                 {
                     if (placed.Add((p.X, p.Y, p.Z))) Count++;
+                    if (a[0] is int bid) ids[(p.X, p.Y, p.Z)] = bid;
                     MaxY = Math.Max(MaxY, p.Y);
+                    MinX = Math.Min(MinX, p.X); MaxX = Math.Max(MaxX, p.X); MinZ = Math.Min(MinZ, p.Z); MaxZ = Math.Max(MaxZ, p.Z);
                 }
                 return null;
         }

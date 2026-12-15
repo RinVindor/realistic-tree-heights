@@ -85,12 +85,43 @@ def resolve(lst):
             for f in FIELDS:
                 if f not in skip: lst[i][f]=src[f]
     return lst
-def load(path,scale=1.0):
+# Thicker trunks (same rules as the mod's TrunkColumns): extra trunk columns around the main one, added
+# level by level. A level's columns only place logs while the trunk width is at least that level's
+# threshold, so big trees get a wide base that narrows with height and small trees stay 1 block wide.
+# Offsets are (x, z) from the main trunk's block; real diameter (m) at which each level appears.
+LEVELS=[(1.6,[(1,0),(0,1),(1,1)]),
+        (2.8,[(-1,0),(-1,1),(2,0),(2,1),(0,-1),(1,-1),(0,2),(1,2)]),
+        (3.8,[(-1,-1),(2,-1),(-1,2),(2,2)]),
+        (4.8,[(-2,0),(-2,1),(3,0),(3,1),(0,-2),(1,-2),(0,3),(1,3)])]
+def add_columns(cfg,diam,typsize):
+    t0=cfg['trunks'][0]
+    w=typsize*cfg['sizemul']*t0['widthmultiplier']+cfg['sizevar'].avg
+    if diam<=0 or w<=0: return
+    cx,cz=math.floor(t0['dx']),math.floor(t0['dz'])
+    used={(math.floor(t['dx']),math.floor(t['dz'])) for t in cfg['trunks']}
+    for need,cells in LEVELS:
+        if need>diam*3: break   # never wider than 3x the typical diameter calls for
+        minw=max(0.3,need/diam*w)
+        for ox,oz in cells:
+            if (cx+ox,cz+oz) in used: continue
+            c=dict(t0); c['dx']=cx+ox+0.5; c['dz']=cz+oz+0.5; c['segment']=0; c['probability']=1.0
+            c['anglevert']=NF(0,0); c['anglehori']=NF(0,0)
+            c['anglevertevolve']=EV('identical',0); c['anglehorievolve']=EV('identical',0)
+            c['branchquantity']=NF(0,0); c['branchquantityevolve']=NOVAL; c['minwidth']=minw
+            cfg['trunks'].append(c); used.add((cx+ox,cz+oz))
+def load(path,scale=1.0,crown=1.0,diam=0.0,typsize=0.6):
     c=lc(json5.load(open(path)))
     cfg={'yoffset':c.get('yoffset',0),'sizemul':c.get('sizemultiplier',0),'sizevar':NF.of(c.get('sizevar'),NF(0,0)),
          'trunks':resolve([mkbranch(t,True) for t in c.get('trunks',[])]),
          'branches':resolve([mkbranch(t,False) for t in c.get('branches',[])]),
          'willow':str(c.get('genmode','')).lower()=='willow'}
+    if crown!=1.0:
+        # longer branches: divide every branch's widthLoss by the crown factor (same rule as the mod)
+        for b in cfg['branches']:
+            if b['widthlosscurve']<1: continue
+            b['widthloss']=b['widthloss']/crown
+            if b['randomwidthloss']: rw=b['randomwidthloss']; b['randomwidthloss']=NF(rw.avg/crown,rw.var/crown,rw.dist,rw.offset/crown)
+    if diam>0: add_columns(cfg,diam,typsize)
     if scale!=1.0:
         # same rule as the mod: divide every trunk's widthloss (and randomWidthLoss) by the height factor
         # widthlossCurve < 1 shrinks the loss near the top; a smaller base loss can then never reach
@@ -119,7 +150,7 @@ def trunk_steps(cw,loss,curve,dieat):
     return n
 def wl(b,r): return b['randomwidthloss'].next(1,r) if b['randomwidthloss'] else b['widthloss']
 def grow(cfg,size,r):
-    top=[-99]; logtop=[-99]; spread=[0]; nblocks=[0]
+    top=[-99]; logtop=[-99]; spread=[0]; nblocks=[0]; base=set(); cur=[None]
     trunks=cfg['trunks']; bbd=[None]+cfg['branches']
     w0=size*cfg['sizemul']+cfg['sizevar'].next(1,r)
     t0=trunks[0]; dieAt=max(0,t0['dieat'].next(1,r)); twl=wl(t0,r)
@@ -136,6 +167,7 @@ def grow(cfg,size,r):
             if curve+cw/20<1: loss*=curve+cw/20
             seq=inv*(it-1)
             if cw<dieAt: break
+            if depth==0 and br.get('minwidth') and cw<br['minwidth']: break
             a=br['anglevertevolve'].next(av,seq); h=br['anglehorievolve'].next(ah,seq)
             s=math.sin(a); c=math.cos(h); sn=math.sin(h)
             ox=max(-.5,min(.5,.7*s*c)); oz=max(-.5,min(.5,.7*s*sn))
@@ -145,7 +177,8 @@ def grow(cfg,size,r):
             y=math.floor(dy); islog = cw>=0.3 and not br['nologs']
             top[0]=max(top[0],y + (1 if (cfg['willow'] and islog) else 0))
             if islog: logtop[0]=max(logtop[0],y)
-            spread[0]=max(spread[0],abs(dx),abs(dz))
+            if depth>0 or not br.get('minwidth'): spread[0]=max(spread[0],abs(dx),abs(dz))
+            if depth==0 and islog and y+cfg['yoffset']==1: base.add((math.floor(dx),math.floor(dz)))
             d=math.sqrt(dx*dx+dy*dy+dz*dz)/tot
             if not d<bs and d>last+sp*(1-d):
                 sp=br['branchspacing'].next(1,r); last=d
@@ -171,7 +204,7 @@ def grow(cfg,size,r):
             bbd[0]=t
             gb(0,t['dx'],0,t['dz'],t['anglevert'].next(1,r),t['anglehori'].next(1,r),w0*t['widthmultiplier'],dieAt)
     # first block placed at dy=1 above ground block -> height in blocks = top + yOffset
-    grow.blocks=nblocks[0]
+    grow.blocks=nblocks[0]; grow.base=len(base)
     return top[0]+cfg['yoffset'], logtop[0]+cfg['yoffset'], 2*spread[0]+1
 
 def main():
