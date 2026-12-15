@@ -177,3 +177,23 @@ Set by hand (not calibrated): `dwarfbirch` 1.0 and `sugarmaplesmall` 1.0 (shrubs
 | willow | 14 | 1.62 | 8 -> 13 | 1.3 | 1 -> 1 (4) | 197 -> 528 |
 
 That run had crown targets for more generators; the ones dropped from `widths.json` are explained in calibrate_widths.py. Kapok was rerun with a 20 m target: factor 2.63.
+
+## 2x2 trunks into the crown (0.2.1)
+
+`tools/EngineCheck` with 300 trees per generator on Vintage Story 1.22.7 files. Trees whose base is 2x2:
+their share of all trees, and the median height of the 2x2 as a share of the main trunk's log height.
+Before 0.2.1 the 2x2 narrowed by width alone and often ended well below the first branches.
+
+| Generator | Trees with a 2x2 base | 2x2 height, 0.2.0 -> 0.2.1 | Blocks per tree, 0.2.0 -> 0.2.1 |
+| --- | --- | --- | --- |
+| baldcypress | 44% | 18% -> 73% | 76 -> 80 |
+| baldcypressswamp | 44% | 17% -> 75% | 75 -> 79 |
+| englishoak | 14% | 46% -> 100% | 1454 -> 1454 |
+| fir | 15% | 62% -> 100% | 423 -> 423 |
+| purpleheart | 37% | 47% -> 88% | 505 -> 505 |
+| walnut | 6% | 19% -> 100% | 603 -> 603 |
+| kapok | 62% | 100% -> 100% | 806 -> 818 |
+| largekapok, largekapok2, oldenglishoak, redwoodpine | 100% | unchanged | unchanged |
+
+100% means the main trunk's logs end inside the crown at or below the hold point, so the 2x2 runs to
+the top of the logs. Heights and crowns are unchanged.

@@ -135,8 +135,10 @@ trunk, level by level: 2x2 from a real diameter of 1.6 m, a round 4-wide trunk f
 from 3.8 m and a round 6-wide base from 4.8 m. The trunk width at the base of a typical tree stands for
 the configured diameter, and each level's columns only place logs while the trunk is still that wide.
 So bigger trees of a kind get a wider base, small ones stay 1 block wide, and the trunk narrows with
-height. The extra columns are plain grown logs of the tree's wood, grow straight up, carry no branches,
-and end in logs, not leaves.
+height. A trunk that starts 2x2 stays 2x2 until it is halfway from its first branches to the top of
+its logs, so it never narrows to one block below the crown, which looks odd in blocks. The wider levels
+still step in by width, and no extra column rises above the main trunk's logs. The extra columns are
+plain grown logs of the tree's wood, grow straight up, carry no branches, and end in logs, not leaves.
 
 | Generator | Real trunk, m | Diameter setting, m | Trunk blocks at the base, median (largest) |
 | --- | --- | --- | --- |

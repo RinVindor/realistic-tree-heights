@@ -93,13 +93,14 @@ LEVELS=[(1.6,[(1,0),(0,1),(1,1)]),
         (2.8,[(-1,0),(-1,1),(2,0),(2,1),(0,-1),(1,-1),(0,2),(1,2)]),
         (3.8,[(-1,-1),(2,-1),(-1,2),(2,2)]),
         (4.8,[(-2,0),(-2,1),(3,0),(3,1),(0,-2),(1,-2),(0,3),(1,3)])]
+HOLD=0.5  # TrunkColumn.HoldShare
 def add_columns(cfg,diam,typsize):
     t0=cfg['trunks'][0]
     w=typsize*cfg['sizemul']*t0['widthmultiplier']+cfg['sizevar'].avg
     if diam<=0 or w<=0: return
     cx,cz=math.floor(t0['dx']),math.floor(t0['dz'])
     used={(math.floor(t['dx']),math.floor(t['dz'])) for t in cfg['trunks']}
-    for need,cells in LEVELS:
+    for level,(need,cells) in enumerate(LEVELS):
         if need>diam*3: break   # never wider than 3x the typical diameter calls for
         minw=max(0.3,need/diam*w)
         for ox,oz in cells:
@@ -108,6 +109,7 @@ def add_columns(cfg,diam,typsize):
             c['anglevert']=NF(0,0); c['anglehori']=NF(0,0)
             c['anglevertevolve']=EV('identical',0); c['anglehorievolve']=EV('identical',0)
             c['branchquantity']=NF(0,0); c['branchquantityevolve']=NOVAL; c['minwidth']=minw
+            c['hold']=level==0  # the 2x2 holds on into the crown (TrunkColumn.Keep in the mod)
             cfg['trunks'].append(c); used.add((cx+ox,cz+oz))
 def load(path,scale=1.0,crown=1.0,diam=0.0,typsize=0.6):
     c=lc(json5.load(open(path)))
@@ -150,7 +152,7 @@ def trunk_steps(cw,loss,curve,dieat):
     return n
 def wl(b,r): return b['randomwidthloss'].next(1,r) if b['randomwidthloss'] else b['widthloss']
 def grow(cfg,size,r):
-    top=[-99]; logtop=[-99]; spread=[0]; nblocks=[0]; base=set(); cur=[None]
+    mainlogs=[0]; top=[-99]; logtop=[-99]; spread=[0]; nblocks=[0]; base=set(); cur=[None]
     trunks=cfg['trunks']; bbd=[None]+cfg['branches']
     w0=size*cfg['sizemul']+cfg['sizevar'].next(1,r)
     t0=trunks[0]; dieAt=max(0,t0['dieat'].next(1,r)); twl=wl(t0,r)
@@ -167,7 +169,15 @@ def grow(cfg,size,r):
             if curve+cw/20<1: loss*=curve+cw/20
             seq=inv*(it-1)
             if cw<dieAt: break
-            if depth==0 and br.get('minwidth') and cw<br['minwidth']: break
+            if depth==0 and br.get('minwidth'):
+                # same rule as TrunkColumn.Keep: never above the main trunk's logs; the 2x2 keeps going
+                # past its width threshold until HOLD of the way from the first branches to the top log
+                if it>mainlogs[0]: break
+                if cw<br['minwidth']:
+                    if it==1 or not br.get('hold'): break
+                    cs=min(mainlogs[0],br["branchstart"].avg*tot)
+                    if it>cs+HOLD*(mainlogs[0]-cs): break
+            elif depth==0 and br is trunks[0] and cw>=0.3 and not br['nologs']: mainlogs[0]=it
             a=br['anglevertevolve'].next(av,seq); h=br['anglehorievolve'].next(ah,seq)
             s=math.sin(a); c=math.cos(h); sn=math.sin(h)
             ox=max(-.5,min(.5,.7*s*c)); oz=max(-.5,min(.5,.7*s*sn))

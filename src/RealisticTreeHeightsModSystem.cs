@@ -241,6 +241,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// Adds trunk columns around the main trunk. The trunk width at the base of a typical tree stands
     /// for the configured real diameter; a level's columns place logs only while the trunk width is at
     /// least that level's share of it, so the trunk narrows with height and small trees stay thin.
+    /// A tree that starts 2x2 stays 2x2 until it is well into the crown (see TrunkColumn).
     /// </summary>
     internal static int AddTrunkColumns(string key, TreeGenConfig cfg, float diameter)
     {
@@ -254,18 +255,30 @@ public class RealisticTreeHeightsModSystem : ModSystem
         foreach (var t in cfg.trunks) used.Add(((int)Math.Floor(t.dx), (int)Math.Floor(t.dz)));
 
         var trunks = new List<TreeGenTrunk>(cfg.trunks);
-        foreach (var (need, cells) in Levels)
+        // The columns need to know how high the main trunk's logs went, so the main trunk is swapped for
+        // a copy that records it. Only a plain TreeGenTrunk is swapped: another mod's subclass keeps its
+        // own behaviour, and its columns just taper by width as before.
+        MainTrunk record = null;
+        if (main.GetType() == typeof(TreeGenTrunk))
         {
+            record = new MainTrunk(main);
+            trunks[0] = record;
+        }
+        for (int level = 0; level < Levels.Length; level++)
+        {
+            var (need, cells) = Levels[level];
             if (need > diameter * 3f) break; // even the largest trees of this kind never get that wide
             float minWidth = Math.Max(0.3f, need / diameter * typicalWidth);
             foreach (var (ox, oz) in cells)
             {
                 var cell = (cx + ox, cz + oz);
                 if (!used.Add(cell)) continue;
-                trunks.Add(new TrunkColumn(main, cell.Item1 + 0.5f, cell.Item2 + 0.5f, minWidth));
+                // The 2x2 level holds on into the crown; wider levels still step in by width.
+                trunks.Add(new TrunkColumn(main, record, cell.Item1 + 0.5f, cell.Item2 + 0.5f, minWidth, level == 0));
             }
         }
         int added = trunks.Count - cfg.trunks.Length;
+        if (added == 0) return 0; // keep the original main trunk
         cfg.trunks = trunks.ToArray();
         return added;
     }
