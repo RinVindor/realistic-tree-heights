@@ -1,5 +1,9 @@
 # Realistic Tree Heights
 
+> **Agents and new contributors:** start with the handoff kit in [`handoff/CONTEXT.md`](handoff/CONTEXT.md)
+> (also linked from [`AGENTS.md`](AGENTS.md)). It covers how the repo is organised (ICM), first-session
+> setup and the build loop. The rest of this README is for players.
+
 A small server-side Vintage Story mod that grows trees to their real-life height, with 1 block = 1 m.
 A typical English oak becomes about 25 m instead of 9 m, a coast redwood about 75 m instead of 30 m.
 Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks grow trunks wider than
@@ -171,6 +175,9 @@ thinner. To give a modded tree a thick trunk, add its generator code to `TrunkDi
   and bamboo, or a mod's own C# generator) are left alone.
 
 ## Building
+
+Agents: follow [`handoff/01_first-session/CONTEXT.md`](handoff/01_first-session/CONTEXT.md) and
+[`handoff/02_build-loop/CONTEXT.md`](handoff/02_build-loop/CONTEXT.md) instead of this section.
 
 Needs the .NET 10 SDK and a Vintage Story install (for `VintagestoryAPI.dll`, `Mods/VSEssentials.dll`,
 `Lib/0Harmony.dll`).
