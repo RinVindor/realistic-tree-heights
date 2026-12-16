@@ -47,6 +47,13 @@ public class TreeHeightConfig
     public bool RealisticWidths = true;
 
     /// <summary>
+    /// Change the branching of trees whose vanilla shape looks wrong at real size, so they grow in the
+    /// real species' form. Currently the willow: a short trunk under a broad, domed weeping crown instead
+    /// of a tall pole with a flat umbrella on top. Set to false to keep vanilla shapes.
+    /// </summary>
+    public bool RealisticShapes = true;
+
+    /// <summary>
     /// Crown width factor per generator: every branch's widthLoss is divided by it, so branches grow
     /// that many times longer. 1.0 leaves the crown as it is. Leaves per tree grow faster than the
     /// factor (about its square), so large values cost worldgen time.

@@ -46,6 +46,39 @@ is the why behind the code.
   (their width comes from leaning or forked trunks). Kapok aims at a 20 m crown: 30 m cost over ten times
   the blocks.
 
+## Shapes (`RealisticShapes`)
+
+- `src/Shapes.cs` changes the branching of generators that look wrong at real size. Order per generator:
+  `Scale` (height), `ShapeBeforeWidths`, `ApplyWidths`, `ShapeAfterWidths`. Trunk changes go before
+  widths so trunk columns copy the reshaped main trunk; anything that depends on the crown factor goes
+  after.
+- A shape only applies if the config still has the vanilla layout it was made for (`Shapes.Fits`), so a
+  tree another mod rebuilt is left alone.
+- **Own generators.** With `RealisticShapes`, `ReplaceGenerators` swaps `game:willow` in
+  `sapi.World.TreeGenerators` for `WillowGenerator` (an `ITreeGenerator`) after scaling. It builds the
+  tree geometrically (trunk, Bezier limbs, a half-ellipsoid crown of leaves, curtains), takes block ids
+  from the willow config (`topLeavesBlockId` via reflection; 1.22.x lacks it), only places into air,
+  replaceable blocks or (for logs) leaves, and calls the internal `ForestFloorSystem` methods by
+  reflection for the forest floor. `/wgen tree willow` uses it too. The TreeGen shape below is the
+  fallback if the willow can't be read.
+- Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
+  `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
+  taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,
+  width x0.9 per limb), starts limbs at 0.55 rad from vertical bending outwards (`angleVertEvolve` linear
+  1.1), and grows the hanging branches (branches[1], `gravityDrag` 2) from 30% out each limb, wider towards
+  the tip (`branchWidthMultiplierEvolve` linear 3 from 0.3), at 1.3x vanilla length whatever the crown
+  factor.
+- `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
+  checked with EngineCheck.
+
+## Changing a default
+
+The config file stores every default it was first written with (`Generators`, `CrownFactors`,
+`TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,
+add the old value to `SupersededDefaults` in `RealisticTreeHeightsModSystem.cs`: on load, a config value
+still equal to the old default is updated, and a value the player chose is kept. (0.2.2 shipped the willow
+shape without this at first, and the user's world kept the old willow factors.)
+
 ## Data flow for the defaults
 
 ```

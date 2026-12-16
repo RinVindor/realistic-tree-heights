@@ -104,9 +104,12 @@ public class RealisticTreeHeightsModSystem : ModSystem
             if (scaled.TryGetValue(cfg, out _)) continue;
             scaled.Add(cfg, null);
             bool changed = Scale(kv.Key, cfg);
+            changed |= ShapeBeforeWidths(kv.Key, cfg);
             if (config.RealisticWidths) changed |= ApplyWidths(kv.Key, cfg);
+            ShapeAfterWidths(kv.Key, cfg);
             if (changed) count++;
         }
+        if (config.RealisticShapes) count += ReplaceGenerators();
         if (count > 0) log.Notification("[RealisticTreeHeights] Changed {0} tree generators.", count);
     }
 
@@ -187,6 +190,52 @@ public class RealisticTreeHeightsModSystem : ModSystem
         if (config.LogChanges)
             log.Notification("[RealisticTreeHeights] {0}: height x{1:0.##} ({2}{3})", key, factor, reason, curved ? ", widthlossCurve set to 1" : "");
         return true;
+    }
+
+    /// <summary>
+    /// Species-specific branching changes (see <see cref="Shapes"/>), for trees whose vanilla structure
+    /// looks wrong once it is real size. Runs after the height change and before widths.
+    /// </summary>
+    internal static bool ShapeBeforeWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (!config.RealisticShapes) return false;
+        string key = code.ToString();
+        if (!Shapes.ApplyBeforeWidths(key, cfg)) return false;
+        if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: reshaped to the real species' form", key);
+        return true;
+    }
+
+    /// <summary>
+    /// Swaps in the mod's own generators for trees the game's TreeGen can't shape right (the willow).
+    /// Runs after scaling; a generator that is already the mod's, or isn't the game's TreeGen, is left alone.
+    /// </summary>
+    private static int ReplaceGenerators()
+    {
+        var key = new AssetLocation("game:willow");
+        if (!sapi.World.TreeGenerators.TryGetValue(key, out var gen) || gen is not TreeGen tg) return 0;
+        var cfg = configField.GetValue(tg) as TreeGenConfig;
+        float scale = config.GlobalMultiplier;
+        if (config.Generators.TryGetValue("game:willow", out float own) || config.Generators.TryGetValue("willow", out own))
+            if (Defaults.Factors.TryGetValue("game:willow", out float def) && def > 0 && Math.Abs(own - def) > 0.001f) scale *= own / def;
+        var willow = WillowGenerator.TryCreate(tg, cfg, scale);
+        if (willow == null)
+        {
+            log.Warning("[RealisticTreeHeights] game:willow: couldn't read the game's willow, keeping its own generator.");
+            return 0;
+        }
+        sapi.World.TreeGenerators[key] = willow;
+        if (config.LogChanges) log.Notification("[RealisticTreeHeights] game:willow: grown by the mod's willow generator (about {0:0} m typical)", WillowGenerator.TypicalHeight * scale);
+        return 1;
+    }
+
+    /// <summary>The part of a shape that depends on the crown factor. Runs after widths.</summary>
+    internal static void ShapeAfterWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (!config.RealisticShapes) return;
+        string key = code.ToString();
+        float crown = 1f;
+        if (config.RealisticWidths && crownFactors.TryGetValue(key, out float c) && c > 0) crown = GameMath.Clamp(c, 0.1f, 10f);
+        Shapes.ApplyAfterWidths(key, cfg, crown);
     }
 
     // Extra trunk columns by level: the real diameter (m) at which a level appears, and its cells as
@@ -299,6 +348,32 @@ public class RealisticTreeHeightsModSystem : ModSystem
         return n;
     }
 
+    /// <summary>
+    /// Defaults that a newer version replaced: (config table, generator, old default). The config file
+    /// holds every default it was first written with, so without this a changed default would never
+    /// reach an existing install. A value still equal to its old default is updated; a value the player
+    /// set themselves is kept. Add a row here whenever a default in factors.json or widths.json changes.
+    /// </summary>
+    private static readonly (string table, string key, float old)[] SupersededDefaults =
+    {
+        ("Generators", "game:willow", 2.48f),   // 0.2.2: willow reshaped, height factor 1.5
+        ("CrownFactors", "game:willow", 1.62f), // 0.2.2: crown factor 2.5
+    };
+
+    private static void UpdateOldDefaults(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
+    {
+        foreach (var (t, key, old) in SupersededDefaults)
+        {
+            if (t != table || !defaults.TryGetValue(key, out float now)) continue;
+            foreach (var k in new List<string>(values.Keys))
+            {
+                if (new AssetLocation(k).ToString() != key || Math.Abs(values[k] - old) > 0.001f) continue;
+                values[k] = now;
+                api.Logger.Notification("[RealisticTreeHeights] {0} {1}: old default {2} updated to {3}", table, k, old, now);
+            }
+        }
+    }
+
     private static TreeHeightConfig LoadConfig(ICoreServerAPI api)
     {
         TreeHeightConfig cfg = null;
@@ -312,6 +387,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
         cfg.Generators ??= new Dictionary<string, float>();
         cfg.CrownFactors ??= new Dictionary<string, float>();
         cfg.TrunkDiameters ??= new Dictionary<string, float>();
+        UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
+        UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
+        UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
         // Write the file back so settings added in a newer version show up in it.
         try { api.StoreModConfig(cfg, ConfigFile); } catch (Exception e) { api.Logger.Warning("[RealisticTreeHeights] Could not update ModConfig/{0}: {1}", ConfigFile, e.Message); }
         return cfg;

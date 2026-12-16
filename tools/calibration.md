@@ -41,7 +41,7 @@
 | truemulga | 3 / 4 / 6 | 10 / 15 / 20 | 7 -> 16 |
 | vineykapok | 5 / 8 / 10 | 25 / 39 / 50 | 31 -> 113 |
 | walnut | 10 / 15 / 21 | 24 / 36 / 47 | 109 -> 294 |
-| willow | 7 / 11 / 14 | 18 / 25 / 33 | 61 -> 101 |
+| willow | 7 / 11 / 14 | 12 / 19 / 24 | 61 -> 129 |
 
 Another tree mod already changed these trees; the mod compensates so the result is the same as on vanilla files:
 
@@ -133,7 +133,7 @@ Set by hand (not calibrated): `dwarfbirch` 1.0 and `sugarmaplesmall` 1.0 (shrubs
 | truemulga | 10 -> 10 | 6 -> 6 | 1 (1) -> 1 (1) | 16 -> 16 |
 | vineykapok | 25 -> 25 | 21 -> 21 | 1 (1) -> 1 (1) | 114 -> 114 |
 | walnut | 23 -> 23 | 9 -> 15 | 1 (1) -> 1 (4) | 286 -> 581 |
-| willow | 17 -> 17 | 7 -> 11 | 1 (1) -> 1 (4) | 99 -> 227 |
+| willow | 12 -> 14 | 7 -> 17 | 1 (1) -> 1 (4) | 129 -> 603 |
 
 `python calibrate_widths.py <treegen dir> <treengenproperties.json> 120` (simulator):
 
@@ -197,3 +197,28 @@ Before 0.2.1 the 2x2 narrowed by width alone and often ended well below the firs
 
 100% means the main trunk's logs end inside the crown at or below the hold point, so the 2x2 runs to
 the top of the logs. Heights and crowns are unchanged.
+
+## Willow shape (0.2.2)
+
+`tools/EngineCheck` with 300 trees on Vintage Story 1.23.0-pre4 files (willow only exists in 1.23). The
+willow rows in the engine tables above are from this run; the simulator rows (factor 2.48, crown 1.62) are
+from before the reshape and no longer apply. With `RealisticShapes` the willow gets a short trunk that
+forks into rising limbs, a domed crown and hanging curtains (`src/Shapes.cs`). Height factor 1.5 and
+crown factor 2.5 are set by hand, aiming at a weeping willow: 10-15 m tall, crown as wide as it is tall.
+
+| | Height median / p90 / max | Crown median | Blocks per tree |
+| --- | --- | --- | --- |
+| Vanilla | 7 / 11 / 14 | 7 | 61 |
+| 0.2.1 (factor 2.48, crown 1.62, vanilla shape) | 18 / 25 / 33 | 11 | 227 |
+| 0.2.2 (factor 1.5, crown 2.5, reshaped) | 14 | 17 | 603 |
+
+The other generators are unchanged: the 1.22.7 run matches the tables above row for row.
+
+## Willow generator (0.3.0)
+
+`tools/EngineCheck`, 300 trees, Vintage Story 1.23.0-pre4. With `RealisticShapes` the mod's own willow
+generator replaces the game's (`src/WillowGenerator.cs`); the 0.2.2 rows above are the fallback.
+
+| Generator | Height median / p90 / max | Crown median | Blocks per tree | ms per tree |
+| --- | --- | --- | --- | --- |
+| willow (mod generator) | 15 / 21 / 27 | 16 | 607 | 0.9 |

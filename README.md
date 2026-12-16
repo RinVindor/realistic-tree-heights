@@ -48,6 +48,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
+| `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow. `false` keeps vanilla shapes. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 
@@ -100,10 +101,10 @@ ground. `tools/calibration.md` has the full numbers, including crown widths and 
 | truemulga | 10 | 3 | 10 (15) | 3.96 |
 | vineykapok | 25 | 5 | 25 (39) | 5.29 |
 | walnut | 25 | 10 | 24 (36) | 2.26 |
-| willow | 17.5 | 7 | 18 (25) | 2.48 |
+| willow | 10-15 (weeping) | 7 | 12 (19) | 1.5, set by hand |
 
 Set by hand: `dwarfbirch` and `sugarmaplesmall` stay as they are (shrubs; a smaller dwarf birch stops
-placing any blocks), `deadacacia` 1.89 (as acacia), `deadkapok` 2.5 (the snag stays below the living canopy). Ferns and bamboo don't use
+placing any blocks), `deadacacia` 1.89 (as acacia), `deadkapok` 2.5 (the snag stays below the living canopy), `willow` 1.5 (see Shapes). Ferns and bamboo don't use
 treegen files.
 
 ## Widths
@@ -122,7 +123,7 @@ width, checked with the game's `TreeGen`:
 | walnut | 12-20 | 9 -> 15 | 1.5 | 286 -> 581 |
 | kapok | 20-40 | 7 -> 19 | 2.63 | 180 -> 812 |
 | purpleheart | 15-20 | 11 -> 14 | 1.31 | 321 -> 504 |
-| willow | 10-20 | 7 -> 11 | 1.62 | 99 -> 227 |
+| willow | 10-15 | 7 -> 17 | 2.5, set by hand | 129 -> 603 |
 | riverbirch | 12-18 | 7 -> 11 | 1.9 | 66 -> 185 |
 | silverbirch | 8-12 | 7 -> 9 | 1.41 | 80 -> 140 |
 | crimsonkingmaple | 8-12 | 7 -> 9 | 1.48 | 93 -> 158 |
@@ -159,6 +160,29 @@ plain grown logs of the tree's wood, grow straight up, carry no branches, and en
 
 Other trees keep 1-block trunks: a block is the smallest step, so birches and small maples can't get
 thinner. To give a modded tree a thick trunk, add its generator code to `TrunkDiameters`.
+
+## Shapes
+
+With `RealisticShapes` on (the default), trees whose vanilla structure looks wrong once it is real size
+get their branching changed. Making a tree taller only stretches the parts it already has, and for some
+trees that gives a shape no real tree has.
+
+**Willow** (1.23). The game's tree generator grows straight limbs that turn at a fixed rate, so it
+can't make a weeping willow: stretched to real height, the vanilla willow became a tall bare pole with a
+flat umbrella on top. With `RealisticShapes` the mod grows willows with its own generator
+(`src/WillowGenerator.cs`), from the parts of a real weeping willow:
+
+- a short trunk, a fifth to a quarter of the height, 2x2 from 15 m;
+- three to six limbs that rise from the top of the trunk and arch outwards under a rounded, domed crown,
+  plus a leader into the middle of the dome;
+- hanging curtains of leaves from the outer part of the crown, longest at the edge, where they reach
+  close to the ground, so the trunk stays visible underneath.
+
+Typical willow: 15 m tall with a 16 m crown (real: 10-15 m, crown as wide or wider), about 600 blocks
+and under 1 ms per tree. A `Generators` entry for `game:willow` other than the default scales its height.
+Logs, leaves and the branchy top leaves come from the willow's own treegen file, and the forest floor
+under it is made as for other trees. If the game's willow can't be read (another mod replaced it), the
+mod falls back to reshaping the game's own generator.
 
 ## Things to know
 
