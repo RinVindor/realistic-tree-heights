@@ -48,7 +48,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
-| `RealisticShapes` | `true` | Change the branching of trees that look wrong at real size (below). `false` keeps vanilla shapes. |
+| `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow. `false` keeps vanilla shapes. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 
@@ -167,14 +167,22 @@ With `RealisticShapes` on (the default), trees whose vanilla structure looks wro
 get their branching changed. Making a tree taller only stretches the parts it already has, and for some
 trees that gives a shape no real tree has.
 
-**Willow** (1.23). The vanilla willow grows its trunks to half their length and then spends the whole
-trunk on one ring of level limbs with hanging leaves. Stretched to real height that is a tall bare pole
-with a flat umbrella on top. A real weeping willow has a short trunk (2-4 m) that forks into rising
-limbs, which arch outwards into a domed crown about as wide as the tree is tall, with hanging branches
-all round. The mod now grows it that way: the trunks keep going as leaders and put out a few limbs at a
-time, the limbs start out rising and bend outwards, and the hanging branches grow from the outer part of
-each limb, longest towards the edge. Median 14 m tall with a 17 m crown (real: 10-15 m, crown as wide or
-wider). Height factor 1.5 and crown factor 2.5 are set by hand for this shape.
+**Willow** (1.23). The game's tree generator grows straight limbs that turn at a fixed rate, so it
+can't make a weeping willow: stretched to real height, the vanilla willow became a tall bare pole with a
+flat umbrella on top. With `RealisticShapes` the mod grows willows with its own generator
+(`src/WillowGenerator.cs`), from the parts of a real weeping willow:
+
+- a short trunk, a fifth to a quarter of the height, 2x2 from 15 m;
+- three to six limbs that rise from the top of the trunk and arch outwards under a rounded, domed crown,
+  plus a leader into the middle of the dome;
+- hanging curtains of leaves from the outer part of the crown, longest at the edge, where they reach
+  close to the ground, so the trunk stays visible underneath.
+
+Typical willow: 15 m tall with a 16 m crown (real: 10-15 m, crown as wide or wider), about 600 blocks
+and under 1 ms per tree. A `Generators` entry for `game:willow` other than the default scales its height.
+Logs, leaves and the branchy top leaves come from the willow's own treegen file, and the forest floor
+under it is made as for other trees. If the game's willow can't be read (another mod replaced it), the
+mod falls back to reshaping the game's own generator.
 
 ## Things to know
 

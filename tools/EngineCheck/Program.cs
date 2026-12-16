@@ -59,6 +59,31 @@ Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
 foreach (var row in widthRows) Console.WriteLine(row);
 Console.WriteLine();
 
+// The mod's own willow generator (replaces the game's willow when RealisticShapes is on; 1.23 only).
+string willowFile = Path.Combine(wg, "treegen", "willow.json");
+if (File.Exists(willowFile))
+{
+    var wc = Load(willowFile);
+    var ffs0 = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+    var willow = WillowGenerator.TryCreate(new TreeGen(wc, 0, ffs0), wc, 1f);
+    var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>();
+    var rnd = new Random(1);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    for (int i = 0; i < n; i++)
+    {
+        float size = 0.2f + (float)rnd.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(rnd.NextDouble(), 2);
+        var world = FakeWorld.Create();
+        willow.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
+        var fw = (FakeWorld)(object)world;
+        hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1);
+    }
+    hs.Sort(); cs.Sort(); bs.Sort();
+    Console.WriteLine("Willow generator (the mod's own, used with RealisticShapes): height median / p90 / max, crown median, blocks per tree, ms per tree");
+    Console.WriteLine();
+    Console.WriteLine($"| willow (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+    Console.WriteLine();
+}
+
 // Another tree mod already made these trees taller: the result should still land near the same height.
 foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("scotspine", 1.3f, 0.044f), ("redwoodpine", 1.82f, 0.03f) })
 {

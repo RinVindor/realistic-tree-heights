@@ -109,6 +109,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
             ShapeAfterWidths(kv.Key, cfg);
             if (changed) count++;
         }
+        if (config.RealisticShapes) count += ReplaceGenerators();
         if (count > 0) log.Notification("[RealisticTreeHeights] Changed {0} tree generators.", count);
     }
 
@@ -202,6 +203,29 @@ public class RealisticTreeHeightsModSystem : ModSystem
         if (!Shapes.ApplyBeforeWidths(key, cfg)) return false;
         if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: reshaped to the real species' form", key);
         return true;
+    }
+
+    /// <summary>
+    /// Swaps in the mod's own generators for trees the game's TreeGen can't shape right (the willow).
+    /// Runs after scaling; a generator that is already the mod's, or isn't the game's TreeGen, is left alone.
+    /// </summary>
+    private static int ReplaceGenerators()
+    {
+        var key = new AssetLocation("game:willow");
+        if (!sapi.World.TreeGenerators.TryGetValue(key, out var gen) || gen is not TreeGen tg) return 0;
+        var cfg = configField.GetValue(tg) as TreeGenConfig;
+        float scale = config.GlobalMultiplier;
+        if (config.Generators.TryGetValue("game:willow", out float own) || config.Generators.TryGetValue("willow", out own))
+            if (Defaults.Factors.TryGetValue("game:willow", out float def) && def > 0 && Math.Abs(own - def) > 0.001f) scale *= own / def;
+        var willow = WillowGenerator.TryCreate(tg, cfg, scale);
+        if (willow == null)
+        {
+            log.Warning("[RealisticTreeHeights] game:willow: couldn't read the game's willow, keeping its own generator.");
+            return 0;
+        }
+        sapi.World.TreeGenerators[key] = willow;
+        if (config.LogChanges) log.Notification("[RealisticTreeHeights] game:willow: grown by the mod's willow generator (about {0:0} m typical)", WillowGenerator.TypicalHeight * scale);
+        return 1;
     }
 
     /// <summary>The part of a shape that depends on the crown factor. Runs after widths.</summary>

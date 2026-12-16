@@ -54,7 +54,14 @@ is the why behind the code.
   after.
 - A shape only applies if the config still has the vanilla layout it was made for (`Shapes.Fits`), so a
   tree another mod rebuilt is left alone.
-- Only the willow so far (1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
+- **Own generators.** With `RealisticShapes`, `ReplaceGenerators` swaps `game:willow` in
+  `sapi.World.TreeGenerators` for `WillowGenerator` (an `ITreeGenerator`) after scaling. It builds the
+  tree geometrically (trunk, Bezier limbs, a half-ellipsoid crown of leaves, curtains), takes block ids
+  from the willow config (`topLeavesBlockId` via reflection; 1.22.x lacks it), only places into air,
+  replaceable blocks or (for logs) leaves, and calls the internal `ForestFloorSystem` methods by
+  reflection for the forest floor. `/wgen tree willow` uses it too. The TreeGen shape below is the
+  fallback if the willow can't be read.
+- Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
   `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
   taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,
   width x0.9 per limb), starts limbs at 0.55 rad from vertical bending outwards (`angleVertEvolve` linear

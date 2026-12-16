@@ -213,3 +213,12 @@ crown factor 2.5 are set by hand, aiming at a weeping willow: 10-15 m tall, crow
 | 0.2.2 (factor 1.5, crown 2.5, reshaped) | 14 | 17 | 603 |
 
 The other generators are unchanged: the 1.22.7 run matches the tables above row for row.
+
+## Willow generator (0.3.0)
+
+`tools/EngineCheck`, 300 trees, Vintage Story 1.23.0-pre4. With `RealisticShapes` the mod's own willow
+generator replaces the game's (`src/WillowGenerator.cs`); the 0.2.2 rows above are the fallback.
+
+| Generator | Height median / p90 / max | Crown median | Blocks per tree | ms per tree |
+| --- | --- | --- | --- | --- |
+| willow (mod generator) | 15 / 21 / 27 | 16 | 607 | 0.9 |
