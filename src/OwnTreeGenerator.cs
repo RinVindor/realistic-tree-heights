@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Vintagestory.ServerMods;
 using Vintagestory.ServerMods.NoObf;
 
@@ -52,7 +53,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     internal abstract Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand);
 
     /// <summary>The block id for each placed block. Override to vary leaves by position.</summary>
-    protected virtual Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
+    protected virtual System.Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
         => (_, kind) => kind == Log ? logId : kind == Branchy ? branchyId : leavesId;
 
     public void GrowTree(IBlockAccessor ba, BlockPos pos, TreeGenParams treeGenParams, IRandom rand)

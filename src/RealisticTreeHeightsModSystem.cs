@@ -210,7 +210,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// (original, its config, height scale, crown scale; null if it can't read the original) and the typical
     /// height in blocks.
     /// </summary>
-    private static readonly (string key, Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
+    private static readonly (string key, System.Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
     {
         ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w), WillowGenerator.TypicalHeight),
         ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w), OakGenerator.TypicalHeight),

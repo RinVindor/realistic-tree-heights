@@ -7,6 +7,8 @@
     <RootNamespace>RealisticTreeHeights</RootNamespace>
     <Nullable>disable</Nullable>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- tools/EngineCheck has its own build output with game DLLs; keep it out of the mod (it can hold another game version). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tools/**</DefaultItemExcludes>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- Folder with VintagestoryAPI.dll. Set the VINTAGE_STORY environment variable, or pass
          -p:VintageStoryPath=... ; defaults to the usual Windows install folder. -->

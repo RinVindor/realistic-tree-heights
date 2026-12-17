@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Vintagestory.ServerMods;
 using Vintagestory.ServerMods.NoObf;
 
@@ -45,7 +46,7 @@ public class WillowGenerator : OwnTreeGenerator
         : base(config, forestFloor, heightScale, crownScale, logId, leavesId, topLeavesId) { }
 
     // The highest leaf of each column gets the branchy "top" leaves, as the game's willow does.
-    protected override Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
+    protected override System.Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
     {
         var top = new Dictionary<(int, int), int>();
         foreach (var kv in blocks)
