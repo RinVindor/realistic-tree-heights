@@ -48,7 +48,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
-| `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow. `false` keeps vanilla shapes. |
+| `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow and the English oak. `false` keeps vanilla shapes. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 | `CrownSpacing` | `0.8` | Space out trees in new forest by crown size (below). `1.0`: crowns just touch; `0`: off, trees are placed as the game does. |
@@ -180,10 +180,28 @@ flat umbrella on top. With `RealisticShapes` the mod grows willows with its own 
   close to the ground, so the trunk stays visible underneath.
 
 Typical willow: 15 m tall with a 16 m crown (real: 10-15 m, crown as wide or wider), about 600 blocks
-and under 1 ms per tree. A `Generators` entry for `game:willow` other than the default scales its height.
+and under 1 ms per tree. A `Generators` entry for `game:willow` other than the default scales its height, and a
+`CrownFactors` entry other than the default scales its crown.
 Logs, leaves and the branchy top leaves come from the willow's own treegen file, and the forest floor
 under it is made as for other trees. If the game's willow can't be read (another mod replaced it), the
 mod falls back to reshaping the game's own generator.
+
+**English oak** (`englishoak`). The game's tree generator gives the oak a tall trunk with short, straight
+side branches, so a scaled-up oak was a narrow column. A real open-grown English oak has a short trunk
+that splits low into a few heavy, twisting limbs under a broad, lumpy crown about as wide as the tree is
+tall. With `RealisticShapes` the mod grows oaks with its own generator (`src/OakGenerator.cs`):
+
+- a short, slightly bent trunk, a fifth to a quarter of the height, 2x2 from 20 m, with a flared foot from 28 m;
+- three to five main limbs from the top of the trunk that rise at 30-60 degrees and wander as they go,
+  each forking into two or three smaller limbs, plus a leader into the top of the crown;
+- one or two heavy low limbs off the trunk that reach out almost level;
+- a crown of leaf clumps over a broad, flattened dome that reaches further on some sides than others,
+  each clump joined to the nearest limb by branchy leaves. The underside stays open, so the limbs show.
+
+Typical oak: 23 m tall with a 23 m crown (real: 20-30 m, open-grown crown 20-25 m), about 1200 blocks
+(fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
+`Generators` and `CrownFactors` entries in the same way as the willow. The old English oak
+(`oldenglishoak`) keeps the game's generator.
 
 ## Spacing
 
@@ -203,8 +221,8 @@ A dense temperate forest laid out the way the game does it (`tools/EngineCheck`)
 | CrownSpacing | Trees per ha | Median distance to nearest tree | Crowns overlapping a neighbour | Deep overlap (closer than half) |
 | --- | --- | --- | --- | --- |
 | 0 (game) | 685 | 2.0 m | 100% | 99% |
-| 0.6 | 170 | 5.4 m | 97% | 0% |
-| 0.8 (default) | 117 | 6.7 m | 76% | 0% |
+| 0.6 | 165 | 5.4 m | 97% | 0% |
+| 0.8 (default) | 113 | 6.7 m | 76% | 0% |
 | 1.0 | 86 | 7.8 m | 0% | 0% |
 
 Real mature temperate stands have roughly 100 to 300 trees per hectare. Tree positions are kept in memory

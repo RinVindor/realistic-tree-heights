@@ -54,12 +54,19 @@ is the why behind the code.
   after.
 - A shape only applies if the config still has the vanilla layout it was made for (`Shapes.Fits`), so a
   tree another mod rebuilt is left alone.
-- **Own generators.** With `RealisticShapes`, `ReplaceGenerators` swaps `game:willow` in
-  `sapi.World.TreeGenerators` for `WillowGenerator` (an `ITreeGenerator`) after scaling. It builds the
+- **Own generators.** With `RealisticShapes`, `ReplaceGenerators` swaps the generators listed in
+  `OwnGenerators` (`game:willow` -> `WillowGenerator`, `game:englishoak` -> `OakGenerator`) in
+  `sapi.World.TreeGenerators` after scaling. Both derive from `OwnTreeGenerator`, which does the placing and
+  the forest floor; a subclass only returns block offsets and kinds from `Shape`. A config height or crown
+  factor other than the default scales the tree by its ratio to the default. The willow: It builds the
   tree geometrically (trunk, Bezier limbs, a half-ellipsoid crown of leaves, curtains), takes block ids
   from the willow config (`topLeavesBlockId` via reflection; 1.22.x lacks it), only places into air,
   replaceable blocks or (for logs) leaves, and calls the internal `ForestFloorSystem` methods by
-  reflection for the forest floor. `/wgen tree willow` uses it too. The TreeGen shape below is the
+  reflection for the forest floor. `/wgen tree willow` uses it too. The oak (`OakGenerator`): short trunk,
+  3-5 main limbs grown as steered random walks towards targets in the crown (so they twist), each forking
+  2-3 times, 1-2 near-level low limbs off the trunk, and leaf clumps over the top and sides of a flattened
+  dome whose reach varies with direction; leaves, branchy leaves and logs from the englishoak config
+  (works on 1.22.7 and 1.23). The TreeGen shape below is the
   fallback if the willow can't be read.
 - Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
   `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
@@ -79,7 +86,7 @@ is the why behind the code.
   `GetRandomTreeGenForClimate` and `TreeGenInstance.GrowTree` could be inlined, so they aren't patched).
   When `gens` is `treeGenProps.TreeGens` (not shrubs) it wraps the returned instance's `treeGen` in a
   `SpacedTree`, which grows the tree only if `TryReserve` finds room. `sapi.World.TreeGenerators` is
-  untouched, so saplings and `/wgen tree` work as before, and the mod's own generators are spaced too.
+  untouched, so saplings and `/wgen tree` work as before, and the mod's own generators (willow, oak) are spaced too.
 - Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
   `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
   generators: 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species

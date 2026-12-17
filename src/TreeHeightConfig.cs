@@ -48,8 +48,10 @@ public class TreeHeightConfig
 
     /// <summary>
     /// Change the branching of trees whose vanilla shape looks wrong at real size, so they grow in the
-    /// real species' form. Currently the willow: a short trunk under a broad, domed weeping crown instead
-    /// of a tall pole with a flat umbrella on top. Set to false to keep vanilla shapes.
+    /// real species' form. Currently the willow (a short trunk under a broad, domed weeping crown instead
+    /// of a tall pole with a flat umbrella on top) and the English oak (a short trunk that splits into heavy,
+    /// twisting limbs under a broad, spreading crown instead of a narrow column). Set to false to keep
+    /// vanilla shapes.
     /// </summary>
     public bool RealisticShapes = true;
 

@@ -59,28 +59,42 @@ Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
 foreach (var row in widthRows) Console.WriteLine(row);
 Console.WriteLine();
 
-// The mod's own willow generator (replaces the game's willow when RealisticShapes is on; 1.23 only).
-string willowFile = Path.Combine(wg, "treegen", "willow.json");
-if (File.Exists(willowFile))
+// The mod's own generators (replace the game's when RealisticShapes is on). Willow is 1.23 only.
+var ownRows = new List<string>();
+foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenConfig, OwnTreeGenerator>)[]
 {
-    var wc = Load(willowFile);
+    ("willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+    ("englishoak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+})
+{
+    string file = Path.Combine(wg, "treegen", name + ".json");
+    if (!File.Exists(file)) continue;
+    var oc = Load(file);
+    var entry = entries.FirstOrDefault(e => (string)e["Generator"] == name);
+    float mn = entry?["MinSize"]?.Value<float>() ?? 0.2f, mx = entry?["MaxSize"]?.Value<float>() ?? 1f, bon = entry?["SuitabilitySizeBonus"]?.Value<float>() ?? 0.5f;
     var ffs0 = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
-    var willow = WillowGenerator.TryCreate(new TreeGen(wc, 0, ffs0), wc, 1f);
-    var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>();
+    var own = create(new TreeGen(oc, 0, ffs0), oc);
+    var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>(); var ls = new List<int>();
     var rnd = new Random(1);
     var sw = System.Diagnostics.Stopwatch.StartNew();
     for (int i = 0; i < n; i++)
     {
-        float size = 0.2f + (float)rnd.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(rnd.NextDouble(), 2);
+        float size = mn + (float)rnd.NextDouble() * (mx - mn) + bon * (float)Math.Pow(rnd.NextDouble(), 2);
         var world = FakeWorld.Create();
-        willow.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
+        own.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
         var fw = (FakeWorld)(object)world;
-        hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1);
+        hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1); ls.Add(fw.LogsAt(101));
     }
-    hs.Sort(); cs.Sort(); bs.Sort();
-    Console.WriteLine("Willow generator (the mod's own, used with RealisticShapes): height median / p90 / max, crown median, blocks per tree, ms per tree");
+    hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
+    ownRows.Add($"| {name} (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+}
+if (ownRows.Count > 0)
+{
+    Console.WriteLine("The mod's own generators (used with RealisticShapes): height median / p90 / max, crown median / p90, trunk blocks at the base median (max), blocks per tree, ms per tree");
     Console.WriteLine();
-    Console.WriteLine($"| willow (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+    Console.WriteLine("| Generator | Height | Crown | Trunk at the base | Blocks per tree | ms per tree |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (var row in ownRows) Console.WriteLine(row);
     Console.WriteLine();
 }
 

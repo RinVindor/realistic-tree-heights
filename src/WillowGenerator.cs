@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using HarmonyLib;
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
 using Vintagestory.API.Server;
@@ -26,60 +24,30 @@ namespace RealisticTreeHeights;
 /// Blocks come from the willow's own treegen file: logs, leaves, and the branchy leaves the game uses
 /// on top of a willow crown.
 /// </summary>
-public class WillowGenerator : ITreeGenerator
+public class WillowGenerator : OwnTreeGenerator
 {
-    private const int Log = 1, Leaf = 2;
-
     /// <summary>Height in blocks of a tree at the median worldgen size.</summary>
     public const float TypicalHeight = 14f;
     private const float TypicalSize = 0.758f;
 
-    private readonly TreeGenConfig config;
-    private readonly ForestFloorSystem forestFloor;
-    private readonly float heightScale;
-    private readonly int logId, leavesId, topLeavesId;
-
-    private static readonly FieldInfo forestFloorField = AccessTools.Field(typeof(TreeGen), "forestFloor");
-    private static readonly MethodInfo clearOutline = AccessTools.Method(typeof(ForestFloorSystem), "ClearOutline");
-    private static readonly MethodInfo getOutline = AccessTools.Method(typeof(ForestFloorSystem), "GetOutline");
-    private static readonly MethodInfo createForestFloor = AccessTools.Method(typeof(ForestFloorSystem), "CreateForestFloor");
-
     /// <summary>Null if the game's willow can't be read (another mod's generator, or a renamed field).</summary>
-    public static WillowGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale)
+    public static WillowGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f)
     {
         if (original is not TreeGen || cfg?.treeBlocks == null) return null;
         var b = cfg.treeBlocks;
         // 1.22.x has no topLeavesBlockId, and no willow either; use branchy leaves where it is missing.
         int top = typeof(TreeGenBlocks).GetField("topLeavesBlockId")?.GetValue(b) is int t && t > 0 ? t : b.leavesBranchyBlockId;
         if (b.logBlockId <= 0 || b.leavesBlockId <= 0 || top <= 0) return null;
-        var ffs = forestFloorField?.GetValue(original) as ForestFloorSystem;
-        return new WillowGenerator(cfg, ffs, heightScale, b.logBlockId, b.leavesBlockId, top);
+        return new WillowGenerator(cfg, ForestFloorOf(original), heightScale, crownScale, b.logBlockId, b.leavesBlockId, top);
     }
 
-    public WillowGenerator(TreeGenConfig config, ForestFloorSystem forestFloor, float heightScale, int logId, int leavesId, int topLeavesId)
+    /// <param name="topLeavesId">The branchy leaves the game puts on top of a willow crown.</param>
+    public WillowGenerator(TreeGenConfig config, ForestFloorSystem forestFloor, float heightScale, float crownScale, int logId, int leavesId, int topLeavesId)
+        : base(config, forestFloor, heightScale, crownScale, logId, leavesId, topLeavesId) { }
+
+    // The highest leaf of each column gets the branchy "top" leaves, as the game's willow does.
+    protected override System.Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
     {
-        this.config = config;
-        this.forestFloor = forestFloor;
-        this.heightScale = heightScale;
-        this.logId = logId;
-        this.leavesId = leavesId;
-        this.topLeavesId = topLeavesId;
-    }
-
-    public void GrowTree(IBlockAccessor ba, BlockPos pos, TreeGenParams treeGenParams, IRandom rand)
-    {
-        float size = treeGenParams.size * config.sizeMultiplier + config.sizeVar.nextFloat(1f, rand);
-        var blocks = Shape(size, rand);
-
-        bool floor = forestFloor != null && !treeGenParams.skipForestFloor && clearOutline != null && getOutline != null && createForestFloor != null;
-        short[] outline = null;
-        if (floor)
-        {
-            clearOutline.Invoke(forestFloor, null);
-            outline = getOutline.Invoke(forestFloor, null) as short[];
-        }
-
-        // The highest leaf of each column gets the branchy "top" leaves, as the game's willow does.
         var top = new Dictionary<(int, int), int>();
         foreach (var kv in blocks)
         {
@@ -87,71 +55,20 @@ public class WillowGenerator : ITreeGenerator
             var col = (kv.Key.x, kv.Key.z);
             if (!top.TryGetValue(col, out int y) || kv.Key.y > y) top[col] = kv.Key.y;
         }
-
-        var p = new BlockPos(pos.dimension);
-        foreach (var kv in blocks)
-        {
-            var (x, y, z) = kv.Key;
-            p.Set(pos.X + x, pos.Y + 1 + y, pos.Z + z);
-            if (p.Y <= 0 || p.Y >= ba.MapSizeY) continue;
-            int id = kv.Value == Log ? logId : top[(x, z)] == y ? topLeavesId : leavesId;
-            if (!CanPlace(ba, p, kv.Value == Log)) continue;
-            ba.SetBlock(id, p);
-            if (outline != null) MarkOutline(outline, x, z);
-        }
-
-        if (floor) createForestFloor.Invoke(forestFloor, new object[] { ba, config, pos, rand, treeGenParams.treesInChunkGenerated });
-    }
-
-    /// <summary>Air, plants and other replaceable blocks, and leaves (logs may replace those too).</summary>
-    private static bool CanPlace(IBlockAccessor ba, BlockPos p, bool log)
-    {
-        int id = ba.GetBlockId(p);
-        if (id == 0) return true;
-        if (id < 0) return false;
-        var b = ba.GetBlock(id);
-        if (b == null) return false;
-        if (b.Replaceable >= 6000) return true;
-        return log && b.BlockMaterial == EnumBlockMaterial.Leaves;
-    }
-
-    // Same footprint the game's TreeGen marks, so the forest floor (litter, ferns) follows the crown.
-    private static void MarkOutline(short[] o, int dx, int dz)
-    {
-        int zi = dz + 16, xi = dx + 16;
-        if (zi <= 1 || zi >= 31 || xi <= 1 || xi >= 31) return;
-        int i = zi * 33 + xi;
-        o[i - 68]++; o[i - 67]++; o[i - 66]++; o[i - 65]++; o[i - 64]++;
-        o[i - 35]++; o[i - 34] += 2; o[i - 33] += 2; o[i - 32] += 2; o[i - 31]++;
-        o[i - 2]++; o[i - 1] += 2; o[i] += 3; o[i + 1] += 2; o[i + 2]++;
-        o[i + 33]++;
+        return (k, kind) => kind == Log ? logId : top[(k.x, k.z)] == k.y ? branchyId : leavesId;
     }
 
     /// <summary>Block offsets from the base (y 0 = first block above the ground) and Log or Leaf.</summary>
-    internal Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand)
+    internal override Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand)
     {
         float U(float a, float b) => a + (b - a) * rand.NextFloat();
-        var blocks = new Dictionary<(int x, int y, int z), int>();
-        void Put(double x, double y, double z, int b)
-        {
-            var k = ((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z));
-            if (k.Item2 < 0) return;
-            if (b == Log || !blocks.ContainsKey(k)) blocks[k] = b;
-        }
-        void Line(Vec3d a, Vec3d b, int bid)
-        {
-            double d = a.DistanceTo(b);
-            int k = Math.Max(1, (int)(d / 0.4));
-            for (int j = 0; j <= k; j++)
-            {
-                double t = (double)j / k;
-                Put(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t, bid);
-            }
-        }
+        var v = new Voxels();
+        void Put(double x, double y, double z, int b) => v.Put(x, y, z, b);
+        void Line(Vec3d a, Vec3d b, int bid) => v.Line(a, b, bid, 0.4);
 
         float H = GameMath.Clamp(TypicalHeight * size / TypicalSize * heightScale, 5f, 30f);
         int Ht = Math.Max(2, (int)Math.Round(H * U(0.2f, 0.28f)));
-        float R = H * U(0.5f, 0.6f);
+        float R = H * U(0.5f, 0.6f) * crownScale;
         bool wide = H >= 15;
 
         // Trunk, leaning a little.
@@ -224,6 +141,6 @@ public class WillowGenerator : ITreeGenerator
             for (int j = 1; j <= len; j++) Put(p.X, p.Y - j, p.Z, Leaf);
         }
 
-        return blocks;
+        return v.Blocks;
     }
 }

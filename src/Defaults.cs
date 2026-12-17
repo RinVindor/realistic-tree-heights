@@ -136,7 +136,7 @@ public static class Defaults
         ["game:deepforestlarch"] = 6f,
         ["game:dwarfbirch"] = 5f,
         ["game:ebony"] = 9f,
-        ["game:englishoak"] = 15f,
+        ["game:englishoak"] = 23f,
         ["game:fir"] = 9f,
         ["game:greenspirecypress"] = 1f,
         ["game:himalayanbirch"] = 10f,

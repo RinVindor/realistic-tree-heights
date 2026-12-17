@@ -223,6 +223,18 @@ generator replaces the game's (`src/WillowGenerator.cs`); the 0.2.2 rows above a
 | --- | --- | --- | --- | --- |
 | willow (mod generator) | 15 / 21 / 27 | 16 | 607 | 0.9 |
 
+## Own generators (0.4.0)
+
+`tools/EngineCheck`, 300 trees, Vintage Story 1.23.0-pre4, sizes drawn from each generator's worldgen entry.
+0.4.0 adds the English oak (`src/OakGenerator.cs`); the willow's numbers are unchanged after moving the
+shared placement code into `src/OwnTreeGenerator.cs`. Trunk = log blocks at 1 m above ground. For
+comparison, the game's oak with heights and widths (0.3.0) was 26 m tall, 15 m crown, 1454 blocks.
+
+| Generator | Height median / p90 / max | Crown median / p90 | Trunk at the base median (max) | Blocks per tree | ms per tree |
+| --- | --- | --- | --- | --- | --- |
+| willow (mod generator) | 15 / 21 / 27 | 16 / 24 | 1 (4) | 607 | 0.6 |
+| englishoak (mod generator) | 23 / 35 / 37 | 23 / 33 | 4 (11) | 1194 | 0.9 |
+
 ## Spacing
 
 `tools/EngineCheck` on Vintage Story 1.23.0-pre4 files: a dense temperate forest (englishoak, walnut,
@@ -233,6 +245,6 @@ closer than half of it.
 | CrownSpacing | Trees per ha | Median distance to nearest tree | Overlap | Deep overlap |
 | --- | --- | --- | --- | --- |
 | 0 (game) | 685 | 2.0 m | 100% | 99% |
-| 0.6 | 170 | 5.4 m | 97% | 0% |
-| 0.8 | 117 | 6.7 m | 76% | 0% |
+| 0.6 | 165 | 5.4 m | 97% | 0% |
+| 0.8 | 113 | 6.7 m | 76% | 0% |
 | 1.0 | 86 | 7.8 m | 0% | 0% |
