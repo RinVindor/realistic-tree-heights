@@ -234,3 +234,17 @@ comparison, the game's oak with heights and widths (0.3.0) was 26 m tall, 15 m c
 | --- | --- | --- | --- | --- | --- |
 | willow (mod generator) | 15 / 21 / 27 | 16 / 24 | 1 (4) | 607 | 0.6 |
 | englishoak (mod generator) | 23 / 35 / 37 | 23 / 33 | 4 (11) | 1194 | 0.9 |
+
+## Spacing
+
+`tools/EngineCheck` on Vintage Story 1.23.0-pre4 files: a dense temperate forest (englishoak, walnut,
+silverbirch, sugarmaple, norwaymaple, scotspine, riverbirch, larch, fir), 16x16 chunks, 70 +- 40 spots per
+chunk, all kept, measured away from the edges. Overlap = trunks closer than the sum of the crown radii; deep =
+closer than half of it.
+
+| CrownSpacing | Trees per ha | Median distance to nearest tree | Overlap | Deep overlap |
+| --- | --- | --- | --- | --- |
+| 0 (game) | 685 | 2.0 m | 100% | 99% |
+| 0.6 | 165 | 5.4 m | 97% | 0% |
+| 0.8 | 113 | 6.7 m | 76% | 0% |
+| 1.0 | 86 | 7.8 m | 0% | 0% |

@@ -98,6 +98,65 @@ if (ownRows.Count > 0)
     Console.WriteLine();
 }
 
+// Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
+// dense temperate forest laid out the way the game does it (random spots per 32x32 chunk) should thin out
+// to real stand densities with few crowns overlapping.
+{
+    var h = new HarmonyLib.Harmony("realistictreeheights.enginecheck");
+    h.Patch(HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), nameof(WgenTreeSupplier.GetRandomGenForClimate)),
+        postfix: new HarmonyLib.HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
+    h.UnpatchAll(h.Id);
+    Console.WriteLine("Spacing: Harmony postfix on WgenTreeSupplier.GetRandomGenForClimate applies.");
+    Console.WriteLine();
+    var mix = new[] { "englishoak", "walnut", "silverbirch", "sugarmaple", "norwaymaple", "scotspine", "riverbirch", "larch", "fir" };
+    Console.WriteLine("Dense temperate forest, 16x16 chunks, 70 +- 40 spots per chunk, all kept (forest map at 255). Overlap = share of trees whose crown reaches into a neighbour's (trunks closer than the sum of the radii); deep = closer than half of it.");
+    Console.WriteLine();
+    Console.WriteLine("| CrownSpacing | Trees per ha | Median distance to nearest tree | Overlap | Deep overlap |");
+    Console.WriteLine("| --- | --- | --- | --- | --- |");
+    foreach (float sp in new[] { 0f, 0.6f, 0.8f, 1f })
+    {
+        Spacing.Init(null, sp, _ => 1f);
+        var rnd = new Random(7);
+        var placed = new List<(int x, int z, float r)>();
+        int chunks = 16;
+        for (int cx = 0; cx < chunks; cx++)
+            for (int cz = 0; cz < chunks; cz++)
+            {
+                double g = 0; for (int k = 0; k < 3; k++) g += rnd.NextDouble();
+                int count = Math.Max(0, (int)(70 + 40 * (g / 3 * 2 - 1)));
+                for (int i = 0; i < count; i++)
+                {
+                    int x = cx * 32 + rnd.Next(32), z = cz * 32 + rnd.Next(32);
+                    string gen = "game:" + mix[rnd.Next(mix.Length)];
+                    float size = 0.2f + (float)rnd.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(rnd.NextDouble(), 2);
+                    float r = Spacing.Radius(gen, size);
+                    if (Spacing.TryReserve(x, z, r)) placed.Add((x, z, r));
+                }
+            }
+        // Leave out a 2-chunk border, where neighbours are missing.
+        var inner = placed.Where(t => t.x >= 64 && t.x < (chunks - 2) * 32 && t.z >= 64 && t.z < (chunks - 2) * 32).ToList();
+        var nn = new List<double>(); int over = 0, deep = 0;
+        foreach (var a in inner)
+        {
+            double best = double.MaxValue; bool o = false, d = false;
+            foreach (var b in placed)
+            {
+                if (a == b) continue;
+                double dist = Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+                if (dist < best) best = dist;
+                if (dist < a.r + b.r) o = true;
+                if (dist < 0.5 * (a.r + b.r)) d = true;
+            }
+            nn.Add(best); if (o) over++; if (d) deep++;
+        }
+        nn.Sort();
+        double ha = (chunks - 4) * 32.0 * (chunks - 4) * 32.0 / 10000.0;
+        Console.WriteLine($"| {(sp == 0 ? "0 (game)" : sp.ToString("0.0"))} | {inner.Count / ha:0} | {nn[nn.Count / 2]:0.0} m | {100.0 * over / inner.Count:0}% | {100.0 * deep / inner.Count:0}% |");
+    }
+    Spacing.Clear();
+    Console.WriteLine();
+}
+
 // Another tree mod already made these trees taller: the result should still land near the same height.
 foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("scotspine", 1.3f, 0.044f), ("redwoodpine", 1.82f, 0.03f) })
 {

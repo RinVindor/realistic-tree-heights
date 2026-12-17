@@ -13,6 +13,13 @@
     <Reference Include="VSEssentials"><HintPath>$(VintageStoryPath)/Mods/VSEssentials.dll</HintPath></Reference>
     <Reference Include="0Harmony"><HintPath>$(VintageStoryPath)/Lib/0Harmony.dll</HintPath></Reference>
     <Reference Include="protobuf-net"><HintPath>$(VintageStoryPath)/Lib/protobuf-net.dll</HintPath></Reference>
+    <!-- Harmony needs these to patch (the spacing check). -->
+    <Reference Include="Mono.Cecil"><HintPath>$(VintageStoryPath)/Lib/Mono.Cecil.dll</HintPath></Reference>
+    <Reference Include="MonoMod.Core"><HintPath>$(VintageStoryPath)/Lib/MonoMod.Core.dll</HintPath></Reference>
+    <Reference Include="MonoMod.Utils"><HintPath>$(VintageStoryPath)/Lib/MonoMod.Utils.dll</HintPath></Reference>
+    <Reference Include="MonoMod.Backports"><HintPath>$(VintageStoryPath)/Lib/MonoMod.Backports.dll</HintPath></Reference>
+    <Reference Include="MonoMod.Iced"><HintPath>$(VintageStoryPath)/Lib/MonoMod.Iced.dll</HintPath></Reference>
+    <Reference Include="MonoMod.ILHelpers"><HintPath>$(VintageStoryPath)/Lib/MonoMod.ILHelpers.dll</HintPath></Reference>
     <Reference Include="Newtonsoft.Json"><HintPath>$(VintageStoryPath)/Lib/Newtonsoft.Json.dll</HintPath></Reference>
     <ProjectReference Include="../../RealisticTreeHeights.csproj" />
   </ItemGroup>

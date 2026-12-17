@@ -64,6 +64,13 @@ public class RealisticTreeHeightsModSystem : ModSystem
         harmony.Patch(AccessTools.Method(typeof(TreeGeneratorsUtil), nameof(TreeGeneratorsUtil.LoadTreeGenerators)),
             postfix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(AfterLoadTreeGenerators)));
 
+        if (config.CrownSpacing > 0)
+        {
+            Spacing.Init(api, config.CrownSpacing, CrownScale);
+            harmony.Patch(AccessTools.Method(typeof(WgenTreeSupplier), nameof(WgenTreeSupplier.GetRandomGenForClimate)),
+                postfix: new HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
+        }
+
         // Catch generators that other mods register on their own, after vanilla loading.
         api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, AfterLoadTreeGenerators);
     }
@@ -71,12 +78,28 @@ public class RealisticTreeHeightsModSystem : ModSystem
     public override void Dispose()
     {
         harmony?.UnpatchAll(harmony.Id);
+        Spacing.Clear();
         sapi = null;
         log = null;
         config = null;
         factors = null;
         crownFactors = null;
         trunkDiameters = null;
+    }
+
+    /// <summary>
+    /// How much wider (or narrower) a generator's crown is than the measured crown widths in
+    /// <see cref="Defaults.CrownWidths"/>, which were taken with the default crown factors.
+    /// </summary>
+    private static float CrownScale(string key)
+    {
+        if (key == null || crownFactors == null) return 1f;
+        float def = Defaults.CrownFactors.TryGetValue(key, out float d) && d > 0 ? d : 1f;
+        float now = config.RealisticWidths && crownFactors.TryGetValue(key, out float c) && c > 0 ? c : 1f;
+        // The mod's own generators keep their real-size crown without RealisticWidths, and otherwise follow
+        // the configured crown factor's ratio to the default (see ReplaceGenerators).
+        if (config.RealisticShapes && Array.Exists(OwnGenerators, g => g.key == key)) return config.RealisticWidths ? GameMath.Clamp(now / def, 0.25f, 4f) : 1f;
+        return GameMath.Clamp(now / def, 0.25f, 4f);
     }
 
     private static Dictionary<string, float> Normalise(Dictionary<string, float> defaults, Dictionary<string, float> configured)

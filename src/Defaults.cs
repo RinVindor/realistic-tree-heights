@@ -123,6 +123,47 @@ public static class Defaults
         ["game:willow"] = 1.3f,
     };
 
+    /// <summary>Median crown width in blocks (widest extent) of each vanilla generator at real size with RealisticWidths, measured with tools/EngineCheck. Used to space trees in worldgen.</summary>
+    public static readonly Dictionary<string, float> CrownWidths = new()
+    {
+        ["game:acacia"] = 16f,
+        ["game:baldcypress"] = 9f,
+        ["game:baldcypressswamp"] = 9f,
+        ["game:bristleconepine"] = 5f,
+        ["game:crimsonkingmaple"] = 9f,
+        ["game:deadacacia"] = 4f,
+        ["game:deadkapok"] = 5f,
+        ["game:deepforestlarch"] = 6f,
+        ["game:dwarfbirch"] = 5f,
+        ["game:ebony"] = 9f,
+        ["game:englishoak"] = 23f,
+        ["game:fir"] = 9f,
+        ["game:greenspirecypress"] = 1f,
+        ["game:himalayanbirch"] = 10f,
+        ["game:japanesemaple"] = 9f,
+        ["game:kapok"] = 19f,
+        ["game:larch"] = 7f,
+        ["game:largekapok"] = 24f,
+        ["game:largekapok2"] = 23f,
+        ["game:mountainmaple"] = 5f,
+        ["game:mountainpine"] = 5f,
+        ["game:norwaymaple"] = 11f,
+        ["game:oldenglishoak"] = 38f,
+        ["game:oldkapok"] = 30f,
+        ["game:pricklymoses"] = 3f,
+        ["game:purpleheart"] = 14f,
+        ["game:redwoodpine"] = 16f,
+        ["game:riverbirch"] = 11f,
+        ["game:scotspine"] = 7f,
+        ["game:silverbirch"] = 9f,
+        ["game:sugarmaple"] = 12f,
+        ["game:sugarmaplesmall"] = 4f,
+        ["game:truemulga"] = 6f,
+        ["game:vineykapok"] = 21f,
+        ["game:walnut"] = 15f,
+        ["game:willow"] = 16f,
+    };
+
     /// <summary>Median worldgen size per vanilla generator, used to match TrunkDiameters to the trunk width at the base.</summary>
     public static readonly Dictionary<string, float> TypicalSizes = new()
     {
