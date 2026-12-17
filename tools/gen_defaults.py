@@ -2,7 +2,8 @@
 
 Usage: python gen_defaults.py <treegen dir> <factors.json> <out .cs> [widths.json]
 factors.json: {"englishoak": 2.86, ...} as printed by calibrate.py (plus any hand-set entries).
-widths.json: {"crown": {...}, "trunk": {...}, "typicalSize": {...}} as printed by calibrate_widths.py.
+widths.json: {"crown": {...}, "trunk": {...}, "typicalSize": {...}} as printed by calibrate_widths.py,
+  plus "crownWidth": {...}, the median crowns that tools/EngineCheck measures with the mod applied.
 """
 import sys, os, glob, json, json5
 tg, fac_path, out = sys.argv[1:4]
@@ -33,6 +34,7 @@ def table(name, doc, d):
     L.append('    };\n')
 table('CrownFactors', 'Crown width factor per vanilla generator (branch widthLoss is divided by it), calibrated with tools/calibrate_widths.py.', widths['crown'])
 table('TrunkDiameters', 'Real trunk diameter in metres at breast height of a typical tree, for generators that get trunks wider than 1 block.', widths['trunk'])
+table('CrownWidths', 'Median crown width in blocks (widest extent) of each vanilla generator at real size with RealisticWidths, measured with tools/EngineCheck. Used to space trees in worldgen.', widths.get('crownWidth', {}))
 table('TypicalSizes', 'Median worldgen size per vanilla generator, used to match TrunkDiameters to the trunk width at the base.', widths['typicalSize'])
 L[-1] = L[-1].rstrip('\n')
 L.append('}')

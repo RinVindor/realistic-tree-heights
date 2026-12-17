@@ -68,4 +68,12 @@ public class TreeHeightConfig
     /// narrows with height. 0 or no entry keeps the generator's own trunk.
     /// </summary>
     public Dictionary<string, float> TrunkDiameters = new(Defaults.TrunkDiameters);
+
+    /// <summary>
+    /// Space out trees in newly generated forest by the size of their crowns, as real trees are. A tree is
+    /// left out when its trunk would stand closer to another tree than this many times the sum of their
+    /// crown radii. 1.0: crowns just touch; 0.8 (default): crowns interlock a little, as in a closed real
+    /// forest; 0: off, trees are placed as the game does. Only affects new chunks.
+    /// </summary>
+    public float CrownSpacing = 0.8f;
 }

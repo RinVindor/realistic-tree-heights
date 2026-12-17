@@ -71,7 +71,23 @@ is the why behind the code.
 - `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
   checked with EngineCheck.
 
+## Spacing (`CrownSpacing`)
+
+- `src/Spacing.cs`. Worldgen trees come from `GenVegetationAndPatches.genTrees` (VSEssentials): about
+  `treesPerChunk` (gaussian 70 +- 40) random spots per chunk, each kept with chance forest^2, no spacing check.
+- Hook: a Harmony postfix on `WgenTreeSupplier.GetRandomGenForClimate` (big, so not inlined; the one-line
+  `GetRandomTreeGenForClimate` and `TreeGenInstance.GrowTree` could be inlined, so they aren't patched).
+  When `gens` is `treeGenProps.TreeGens` (not shrubs) it wraps the returned instance's `treeGen` in a
+  `SpacedTree`, which grows the tree only if `TryReserve` finds room. `sapi.World.TreeGenerators` is
+  untouched, so saplings and `/wgen tree` work as before, and the mod's own generators are spaced too.
+- Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
+  `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
+  generators: 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
+  generator needs its own entry.
+- Positions live in memory per chunk (last 16384 chunks), so chunks from an earlier session are unknown.
+
 ## Changing a default
+
 
 The config file stores every default it was first written with (`Generators`, `CrownFactors`,
 `TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,

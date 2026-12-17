@@ -51,6 +51,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow. `false` keeps vanilla shapes. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
+| `CrownSpacing` | `0.8` | Space out trees in new forest by crown size (below). `1.0`: crowns just touch; `0`: off, trees are placed as the game does. |
 
 Generator keys are codes like `game:englishoak` or `somemod:sometree`; a key without a domain means `game:`.
 To find a modded generator's code, look for `[RealisticTreeHeights] <code>: ...` lines in `server-main.log`.
@@ -183,6 +184,32 @@ and under 1 ms per tree. A `Generators` entry for `game:willow` other than the d
 Logs, leaves and the branchy top leaves come from the willow's own treegen file, and the forest floor
 under it is made as for other trees. If the game's willow can't be read (another mod replaced it), the
 mod falls back to reshaping the game's own generator.
+
+## Spacing
+
+Real trees in a closed forest stand about one crown width apart: crowns touch and interlock a little, but
+branches shaded by a neighbour die back and crowded trees die off. The game places worldgen trees on about
+70 random spots per 32x32 chunk with no check for neighbours, which in dense forest is roughly 680 trees
+per hectare, 2 m apart. Small vanilla crowns hid that; at real size the crowns merge.
+
+With `CrownSpacing` above 0, each worldgen tree gets a crown radius from its generator's measured crown
+width and its size, and is left out if its trunk would stand closer to an earlier tree than
+`CrownSpacing` times the sum of the two radii. Slim conifers can still stand close together, big oaks
+spread out, and sparse forest is unchanged. Saplings, `/wgen tree` and shrubs are not affected, and only
+newly generated chunks change.
+
+A dense temperate forest laid out the way the game does it (`tools/EngineCheck`):
+
+| CrownSpacing | Trees per ha | Median distance to nearest tree | Crowns overlapping a neighbour | Deep overlap (closer than half) |
+| --- | --- | --- | --- | --- |
+| 0 (game) | 685 | 2.0 m | 100% | 99% |
+| 0.6 | 170 | 5.4 m | 97% | 0% |
+| 0.8 (default) | 117 | 6.7 m | 76% | 0% |
+| 1.0 | 86 | 7.8 m | 0% | 0% |
+
+Real mature temperate stands have roughly 100 to 300 trees per hectare. Tree positions are kept in memory
+for the chunks generated this session, so where new chunks meet chunks generated in an earlier session,
+two trees can still end up close.
 
 ## Things to know
 
