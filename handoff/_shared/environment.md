@@ -32,6 +32,9 @@ folder or set `VINTAGE_STORY`.
 ## Cloud session conventions
 
 - `.NET 10`: `sudo apt-get install -y dotnet-sdk-10.0`. Python tools: `pip install json5`.
+- Build the mod zip against 1.22.7 (it then loads on 1.23 too). The csproj excludes `tools/**` because
+  `tools/EngineCheck/bin` holds game DLLs: before that fix, a leftover EngineCheck build for another game
+  version was picked up as the mod's reference (0.4.0 found a 1.22.7 build referencing 1.23.0.0).
 - Keep game DLLs outside the repo (for example `~/vs-1.22.7/`, same layout as the install). Never commit them.
 - Built zips, source zips and git bundles for the user go in the project's shared folder
   `/mnt/project-files/realistic-tree-heights/`.
