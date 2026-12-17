@@ -206,26 +206,51 @@ public class RealisticTreeHeightsModSystem : ModSystem
     }
 
     /// <summary>
-    /// Swaps in the mod's own generators for trees the game's TreeGen can't shape right (the willow).
-    /// Runs after scaling; a generator that is already the mod's, or isn't the game's TreeGen, is left alone.
+    /// The mod's own generators for trees the game's TreeGen can't shape right: generator code, a factory
+    /// (original, its config, height scale, crown scale; null if it can't read the original) and the typical
+    /// height in blocks.
+    /// </summary>
+    private static readonly (string key, Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
+    {
+        ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w), WillowGenerator.TypicalHeight),
+        ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w), OakGenerator.TypicalHeight),
+    };
+
+    /// <summary>
+    /// Swaps in the mod's own generators (<see cref="OwnGenerators"/>). Runs after scaling; a generator that
+    /// is already the mod's, or isn't the game's TreeGen, is left alone. A height or crown factor the player
+    /// changed in the config scales the tree by its ratio to the mod's default.
     /// </summary>
     private static int ReplaceGenerators()
     {
-        var key = new AssetLocation("game:willow");
-        if (!sapi.World.TreeGenerators.TryGetValue(key, out var gen) || gen is not TreeGen tg) return 0;
-        var cfg = configField.GetValue(tg) as TreeGenConfig;
-        float scale = config.GlobalMultiplier;
-        if (config.Generators.TryGetValue("game:willow", out float own) || config.Generators.TryGetValue("willow", out own))
-            if (Defaults.Factors.TryGetValue("game:willow", out float def) && def > 0 && Math.Abs(own - def) > 0.001f) scale *= own / def;
-        var willow = WillowGenerator.TryCreate(tg, cfg, scale);
-        if (willow == null)
+        int count = 0;
+        foreach (var (name, create, typical) in OwnGenerators)
         {
-            log.Warning("[RealisticTreeHeights] game:willow: couldn't read the game's willow, keeping its own generator.");
-            return 0;
+            var key = new AssetLocation(name);
+            if (!sapi.World.TreeGenerators.TryGetValue(key, out var gen) || gen is not TreeGen tg) continue;
+            var cfg = configField.GetValue(tg) as TreeGenConfig;
+            float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, name);
+            float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, name) : 1f;
+            var own = create(tg, cfg, scale, crown);
+            if (own == null)
+            {
+                log.Warning("[RealisticTreeHeights] {0}: couldn't read the game's generator, keeping it.", name);
+                continue;
+            }
+            sapi.World.TreeGenerators[key] = own;
+            count++;
+            if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: grown by the mod's own generator (about {1:0} m typical)", name, typical * scale);
         }
-        sapi.World.TreeGenerators[key] = willow;
-        if (config.LogChanges) log.Notification("[RealisticTreeHeights] game:willow: grown by the mod's willow generator (about {0:0} m typical)", WillowGenerator.TypicalHeight * scale);
-        return 1;
+        return count;
+    }
+
+    /// <summary>The player's value for a generator divided by the mod's default (1 if either is missing).</summary>
+    private static float Ratio(Dictionary<string, float> values, Dictionary<string, float> defaults, string key)
+    {
+        string shortKey = key.StartsWith("game:") ? key.Substring(5) : key;
+        if (!values.TryGetValue(key, out float own) && !values.TryGetValue(shortKey, out own)) return 1f;
+        if (!defaults.TryGetValue(key, out float def) || def <= 0 || Math.Abs(own - def) < 0.001f) return 1f;
+        return GameMath.Clamp(own / def, 0.1f, 10f);
     }
 
     /// <summary>The part of a shape that depends on the crown factor. Runs after widths.</summary>
