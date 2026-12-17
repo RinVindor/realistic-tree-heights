@@ -15,9 +15,12 @@ namespace RealisticTreeHeights;
 /// branches die back and crowded trees die off.
 ///
 /// Every worldgen tree is given a crown radius from its generator's measured crown width
-/// (<see cref="Defaults.CrownWidths"/>) and its size roll. A tree is skipped when its trunk would stand
-/// closer to an earlier tree than <c>CrownSpacing</c> times the sum of their radii. Sparse forest, where
-/// trees are already far apart, is unchanged.
+/// (<see cref="Defaults.CrownWidths"/>) and its size roll, and a random tolerance u (0 to 1). It is skipped
+/// when its trunk would stand closer to an earlier tree than
+/// <c>CrownSpacing x (0.5 + 0.5 u) x 2 x the smaller of the two radii</c>. So two big trees keep apart,
+/// while a small tree only needs room for its own crown and can stand at the edge of a big one, as
+/// suppressed trees do in old-growth forest; and the random tolerance keeps the spacing irregular.
+/// Sparse forest, where trees are already far apart, is unchanged.
 ///
 /// The positions are kept in memory, per chunk, for the most recent chunks. Trees in chunks generated in
 /// an earlier session are not known, so along such a border two trees can still end up close.
@@ -31,7 +34,6 @@ public static class Spacing
     private static readonly object locker = new();
     private static readonly Dictionary<long, List<(int x, int z, float r)>> trees = new();
     private static readonly Queue<long> order = new();
-    private static float maxRadius;
 
     private static ICoreServerAPI sapi;
     private static float spacing;
@@ -53,7 +55,6 @@ public static class Spacing
             trees.Clear();
             order.Clear();
             codes.Clear();
-            maxRadius = 0;
         }
     }
 
@@ -104,13 +105,17 @@ public static class Spacing
         return width / 2f * GameMath.Clamp(size / typical, 0.4f, 1.8f);
     }
 
-    /// <summary>True, and the spot is taken, if a tree with this crown radius has room at (x, z).</summary>
-    public static bool TryReserve(int x, int z, float r)
+    /// <summary>
+    /// True, and the spot is taken, if a tree with crown radius r and tolerance u (0 to 1, lower lets it
+    /// stand closer) has room at (x, z).
+    /// </summary>
+    public static bool TryReserve(int x, int z, float r, float u)
     {
         if (spacing <= 0) return true;
         lock (locker)
         {
-            float reach = spacing * (r + maxRadius);
+            float k = spacing * (0.5f + 0.5f * GameMath.Clamp(u, 0f, 1f)) * 2f;
+            float reach = k * r;
             int cx0 = (int)Math.Floor((x - reach) / ChunkSize), cx1 = (int)Math.Floor((x + reach) / ChunkSize);
             int cz0 = (int)Math.Floor((z - reach) / ChunkSize), cz1 = (int)Math.Floor((z + reach) / ChunkSize);
             for (int cx = cx0; cx <= cx1; cx++)
@@ -119,7 +124,7 @@ public static class Spacing
                     if (!trees.TryGetValue(Key(cx, cz), out var list)) continue;
                     foreach (var t in list)
                     {
-                        float min = spacing * (r + t.r);
+                        float min = k * Math.Min(r, t.r);
                         int dx = t.x - x, dz = t.z - z;
                         if (dx * dx + dz * dz < min * min) return false;
                     }
@@ -133,7 +138,6 @@ public static class Spacing
                 if (order.Count > MaxChunks) trees.Remove(order.Dequeue());
             }
             own.Add((x, z, r));
-            if (r > maxRadius) maxRadius = r;
             return true;
         }
     }
@@ -155,7 +159,7 @@ public static class Spacing
 
         public void GrowTree(IBlockAccessor blockAccessor, BlockPos pos, TreeGenParams treeGenParams, IRandom random)
         {
-            if (!TryReserve(pos.X, pos.Z, Radius(code, treeGenParams.size))) return;
+            if (!TryReserve(pos.X, pos.Z, Radius(code, treeGenParams.size), (float)random.NextDouble())) return;
             inner.GrowTree(blockAccessor, pos, treeGenParams, random);
         }
     }
