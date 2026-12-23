@@ -18,7 +18,7 @@ Updated 2026-12-23. Update this file at the end of every session.
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
 
-Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.4.1. PR #9 (0.4.2, looser old-growth spacing, default `CrownSpacing` 0.55) is open.
+Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.5.0.
 
 ## Verified
 
@@ -32,8 +32,7 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.4.1. PR
   terrain with them without errors. Nobody has looked at them in game yet. They have no wood or seeds of their own (they drop
   redwood or pine seeds); that would need new blocks and make the mod a required client download, so it's the user's call.
 
-- 0.4.1 spacing: checked with EngineCheck on 1.23.0-pre4 (patch applies, placement simulation). Waiting on the
-  user's look at a new world. 1.22.7 has the same `GetRandomGenForClimate` signature but wasn't built against.
+- 0.4.2 spacing: EngineCheck on 1.23.0-pre4 only. Waiting on the user's look at a new world.
 
 - 0.4.3 chopping: checked with the game's own axe code on 1.22.7 and 1.23.0-pre4 (`tools/calibration.md`), not
   in game. Trees grown by an older version keep their old leaves. About 1 oak in 5 is over the axe's limit of

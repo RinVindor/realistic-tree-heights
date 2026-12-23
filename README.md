@@ -54,7 +54,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 | `AddedTrees` | all `1.0` | How common each species the mod adds is, compared with the default. `2.0` is twice as likely, `0` never grows in new terrain. |
-| `CrownSpacing` | `0.8` | Space out trees in new forest by crown size (below). `1.0`: crowns just touch; `0`: off, trees are placed as the game does. |
+| `CrownSpacing` | `0.55` | Space out trees in new forest by crown size, to old-growth densities (below). Higher spaces trees more; `0`: off, trees are placed as the game does. |
 
 Generator keys are codes like `game:englishoak` or `somemod:sometree`; a key without a domain means `game:`.
 To find a modded generator's code, look for `[RealisticTreeHeights] <code>: ...` lines in `server-main.log`.
