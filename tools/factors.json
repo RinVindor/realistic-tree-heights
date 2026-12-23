@@ -11,13 +11,16 @@
   "ebony": 2.28,
   "englishoak": 2.7,
   "fir": 2.86,
+  "giantsequoia": 1.0,
   "greenspirecypress": 3.8,
   "himalayanbirch": 4.31,
+  "hinoki": 1.0,
   "japanesemaple": 1.48,
   "kapok": 8.61,
   "larch": 2.97,
   "largekapok": 2.83,
   "largekapok2": 1.88,
+  "momifir": 1.0,
   "mountainmaple": 0.83,
   "mountainpine": 1.48,
   "norwaymaple": 1.89,
@@ -31,8 +34,9 @@
   "silverbirch": 1.95,
   "sugarmaple": 3.96,
   "sugarmaplesmall": 1.0,
+  "sugi": 1.0,
   "truemulga": 3.96,
   "vineykapok": 5.29,
   "walnut": 2.26,
-  "willow": 2.48
+  "willow": 1.5
 }

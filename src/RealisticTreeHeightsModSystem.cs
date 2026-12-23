@@ -64,6 +64,17 @@ public class RealisticTreeHeightsModSystem : ModSystem
         harmony.Patch(AccessTools.Method(typeof(TreeGeneratorsUtil), nameof(TreeGeneratorsUtil.LoadTreeGenerators)),
             postfix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(AfterLoadTreeGenerators)));
 
+        // Worldgen reads its list of trees in WgenTreeSupplier.LoadTrees; the mod's own species go on the end.
+        harmony.Patch(AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees"),
+            postfix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(AfterLoadTrees)));
+
+        if (config.CrownSpacing > 0)
+        {
+            Spacing.Init(api, config.CrownSpacing, CrownScale);
+            harmony.Patch(AccessTools.Method(typeof(WgenTreeSupplier), nameof(WgenTreeSupplier.GetRandomGenForClimate)),
+                postfix: new HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
+        }
+
         // Catch generators that other mods register on their own, after vanilla loading.
         api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, AfterLoadTreeGenerators);
     }
@@ -71,12 +82,28 @@ public class RealisticTreeHeightsModSystem : ModSystem
     public override void Dispose()
     {
         harmony?.UnpatchAll(harmony.Id);
+        Spacing.Clear();
         sapi = null;
         log = null;
         config = null;
         factors = null;
         crownFactors = null;
         trunkDiameters = null;
+    }
+
+    /// <summary>
+    /// How much wider (or narrower) a generator's crown is than the measured crown widths in
+    /// <see cref="Defaults.CrownWidths"/>, which were taken with the default crown factors.
+    /// </summary>
+    private static float CrownScale(string key)
+    {
+        if (key == null || crownFactors == null) return 1f;
+        float def = Defaults.CrownFactors.TryGetValue(key, out float d) && d > 0 ? d : 1f;
+        float now = config.RealisticWidths && crownFactors.TryGetValue(key, out float c) && c > 0 ? c : 1f;
+        // The mod's own generators keep their real-size crown without RealisticWidths, and otherwise follow
+        // the configured crown factor's ratio to the default (see ReplaceGenerators).
+        if (NewTrees.Contains(key) || config.RealisticShapes && Array.Exists(OwnGenerators, g => g.key == key)) return config.RealisticWidths ? GameMath.Clamp(now / def, 0.25f, 4f) : 1f;
+        return GameMath.Clamp(now / def, 0.25f, 4f);
     }
 
     private static Dictionary<string, float> Normalise(Dictionary<string, float> defaults, Dictionary<string, float> configured)
@@ -104,9 +131,13 @@ public class RealisticTreeHeightsModSystem : ModSystem
             if (scaled.TryGetValue(cfg, out _)) continue;
             scaled.Add(cfg, null);
             bool changed = Scale(kv.Key, cfg);
+            changed |= ShapeBeforeWidths(kv.Key, cfg);
             if (config.RealisticWidths) changed |= ApplyWidths(kv.Key, cfg);
+            ShapeAfterWidths(kv.Key, cfg);
             if (changed) count++;
         }
+        if (config.RealisticShapes) count += ReplaceGenerators();
+        AddNewTrees();
         if (count > 0) log.Notification("[RealisticTreeHeights] Changed {0} tree generators.", count);
     }
 
@@ -189,6 +220,129 @@ public class RealisticTreeHeightsModSystem : ModSystem
         return true;
     }
 
+    /// <summary>
+    /// Species-specific branching changes (see <see cref="Shapes"/>), for trees whose vanilla structure
+    /// looks wrong once it is real size. Runs after the height change and before widths.
+    /// </summary>
+    internal static bool ShapeBeforeWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (!config.RealisticShapes) return false;
+        string key = code.ToString();
+        if (!Shapes.ApplyBeforeWidths(key, cfg)) return false;
+        if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: reshaped to the real species' form", key);
+        return true;
+    }
+
+    /// <summary>
+    /// The mod's own generators for trees the game's TreeGen can't shape right: generator code, a factory
+    /// (original, its config, height scale, crown scale; null if it can't read the original) and the typical
+    /// height in blocks.
+    /// </summary>
+    private static readonly (string key, System.Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
+    {
+        ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w), WillowGenerator.TypicalHeight),
+        ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w), OakGenerator.TypicalHeight),
+    };
+
+    /// <summary>
+    /// Swaps in the mod's own generators (<see cref="OwnGenerators"/>). Runs after scaling; a generator that
+    /// is already the mod's, or isn't the game's TreeGen, is left alone. A height or crown factor the player
+    /// changed in the config scales the tree by its ratio to the mod's default.
+    /// </summary>
+    private static int ReplaceGenerators()
+    {
+        int count = 0;
+        foreach (var (name, create, typical) in OwnGenerators)
+        {
+            var key = new AssetLocation(name);
+            if (!sapi.World.TreeGenerators.TryGetValue(key, out var gen) || gen is not TreeGen tg) continue;
+            var cfg = configField.GetValue(tg) as TreeGenConfig;
+            float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, name);
+            float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, name) : 1f;
+            var own = create(tg, cfg, scale, crown);
+            if (own == null)
+            {
+                log.Warning("[RealisticTreeHeights] {0}: couldn't read the game's generator, keeping it.", name);
+                continue;
+            }
+            sapi.World.TreeGenerators[key] = own;
+            count++;
+            if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: grown by the mod's own generator (about {1:0} m typical)", name, typical * scale);
+        }
+        return count;
+    }
+
+    /// <summary>
+    /// Registers the species the mod adds (<see cref="NewTrees"/>). Runs after every load of the game's
+    /// generators, because they take their blocks and forest floor from those.
+    /// </summary>
+    private static void AddNewTrees()
+    {
+        foreach (var s in NewTrees.All)
+        {
+            var key = new AssetLocation(s.Code);
+            sapi.World.TreeGenerators.TryGetValue(new AssetLocation(s.Source), out var source);
+            if (sapi.World.TreeGenerators.TryGetValue(key, out var existing))
+            {
+                if (existing is not ConiferGenerator mine) continue; // another mod already has a tree by this name
+                if (ReferenceEquals(mine.Source, source)) continue;
+            }
+            float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, s.Code);
+            float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, s.Code) : 1f;
+            var own = source is TreeGen ? ConiferGenerator.TryCreate(s.Form, source, configField.GetValue(source) as TreeGenConfig, scale, crown) : null;
+            if (own == null)
+            {
+                log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, which it takes its wood from.", s.Code, s.Source);
+                continue;
+            }
+            sapi.World.TreeGenerators[key] = own;
+            if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: added (about {1:0} m typical)", s.Code, s.Form.TypicalHeight * scale);
+        }
+    }
+
+    /// <summary>Harmony postfix on WgenTreeSupplier.LoadTrees: adds the mod's species to the trees worldgen picks from.</summary>
+    private static void AfterLoadTrees(TreeGenProperties ___treeGenProps)
+    {
+        try
+        {
+            if (sapi == null || ___treeGenProps?.TreeGens == null) return;
+            var added = NewTrees.Variants(Abundance);
+            added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not ConiferGenerator);
+            var all = new List<TreeVariant>(___treeGenProps.TreeGens);
+            all.AddRange(added);
+            ___treeGenProps.TreeGens = all.ToArray();
+        }
+        catch (Exception e) { log?.Error("[RealisticTreeHeights] Failed to add the mod's trees to world generation: {0}", e); }
+    }
+
+    /// <summary>The player's AddedTrees value for a species (1 if there is none).</summary>
+    private static float Abundance(string key)
+    {
+        // The file can hold both "hinoki" (typed by the player) and "game:hinoki" (the default, written first): the last one counts.
+        float value = 1f;
+        foreach (var kv in config.AddedTrees) if (new AssetLocation(kv.Key).ToString() == key) value = kv.Value;
+        return value;
+    }
+
+    /// <summary>The player's value for a generator divided by the mod's default (1 if either is missing).</summary>
+    private static float Ratio(Dictionary<string, float> values, Dictionary<string, float> defaults, string key)
+    {
+        string shortKey = key.StartsWith("game:") ? key.Substring(5) : key;
+        if (!values.TryGetValue(key, out float own) && !values.TryGetValue(shortKey, out own)) return 1f;
+        if (!defaults.TryGetValue(key, out float def) || def <= 0 || Math.Abs(own - def) < 0.001f) return 1f;
+        return GameMath.Clamp(own / def, 0.1f, 10f);
+    }
+
+    /// <summary>The part of a shape that depends on the crown factor. Runs after widths.</summary>
+    internal static void ShapeAfterWidths(AssetLocation code, TreeGenConfig cfg)
+    {
+        if (!config.RealisticShapes) return;
+        string key = code.ToString();
+        float crown = 1f;
+        if (config.RealisticWidths && crownFactors.TryGetValue(key, out float c) && c > 0) crown = GameMath.Clamp(c, 0.1f, 10f);
+        Shapes.ApplyAfterWidths(key, cfg, crown);
+    }
+
     // Extra trunk columns by level: the real diameter (m) at which a level appears, and its cells as
     // (x, z) offsets from the main trunk's block. 2x2, then a round 4-wide trunk, a full 4x4, and a
     // round 6-wide base. tools/sim.py uses the same table.
@@ -241,6 +395,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// Adds trunk columns around the main trunk. The trunk width at the base of a typical tree stands
     /// for the configured real diameter; a level's columns place logs only while the trunk width is at
     /// least that level's share of it, so the trunk narrows with height and small trees stay thin.
+    /// A tree that starts 2x2 stays 2x2 until it is well into the crown (see TrunkColumn).
     /// </summary>
     internal static int AddTrunkColumns(string key, TreeGenConfig cfg, float diameter)
     {
@@ -254,18 +409,30 @@ public class RealisticTreeHeightsModSystem : ModSystem
         foreach (var t in cfg.trunks) used.Add(((int)Math.Floor(t.dx), (int)Math.Floor(t.dz)));
 
         var trunks = new List<TreeGenTrunk>(cfg.trunks);
-        foreach (var (need, cells) in Levels)
+        // The columns need to know how high the main trunk's logs went, so the main trunk is swapped for
+        // a copy that records it. Only a plain TreeGenTrunk is swapped: another mod's subclass keeps its
+        // own behaviour, and its columns just taper by width as before.
+        MainTrunk record = null;
+        if (main.GetType() == typeof(TreeGenTrunk))
         {
+            record = new MainTrunk(main);
+            trunks[0] = record;
+        }
+        for (int level = 0; level < Levels.Length; level++)
+        {
+            var (need, cells) = Levels[level];
             if (need > diameter * 3f) break; // even the largest trees of this kind never get that wide
             float minWidth = Math.Max(0.3f, need / diameter * typicalWidth);
             foreach (var (ox, oz) in cells)
             {
                 var cell = (cx + ox, cz + oz);
                 if (!used.Add(cell)) continue;
-                trunks.Add(new TrunkColumn(main, cell.Item1 + 0.5f, cell.Item2 + 0.5f, minWidth));
+                // The 2x2 level holds on into the crown; wider levels still step in by width.
+                trunks.Add(new TrunkColumn(main, record, cell.Item1 + 0.5f, cell.Item2 + 0.5f, minWidth, level == 0));
             }
         }
         int added = trunks.Count - cfg.trunks.Length;
+        if (added == 0) return 0; // keep the original main trunk
         cfg.trunks = trunks.ToArray();
         return added;
     }
@@ -286,6 +453,32 @@ public class RealisticTreeHeightsModSystem : ModSystem
         return n;
     }
 
+    /// <summary>
+    /// Defaults that a newer version replaced: (config table, generator, old default). The config file
+    /// holds every default it was first written with, so without this a changed default would never
+    /// reach an existing install. A value still equal to its old default is updated; a value the player
+    /// set themselves is kept. Add a row here whenever a default in factors.json or widths.json changes.
+    /// </summary>
+    private static readonly (string table, string key, float old)[] SupersededDefaults =
+    {
+        ("Generators", "game:willow", 2.48f),   // 0.2.2: willow reshaped, height factor 1.5
+        ("CrownFactors", "game:willow", 1.62f), // 0.2.2: crown factor 2.5
+    };
+
+    private static void UpdateOldDefaults(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
+    {
+        foreach (var (t, key, old) in SupersededDefaults)
+        {
+            if (t != table || !defaults.TryGetValue(key, out float now)) continue;
+            foreach (var k in new List<string>(values.Keys))
+            {
+                if (new AssetLocation(k).ToString() != key || Math.Abs(values[k] - old) > 0.001f) continue;
+                values[k] = now;
+                api.Logger.Notification("[RealisticTreeHeights] {0} {1}: old default {2} updated to {3}", table, k, old, now);
+            }
+        }
+    }
+
     private static TreeHeightConfig LoadConfig(ICoreServerAPI api)
     {
         TreeHeightConfig cfg = null;
@@ -299,6 +492,16 @@ public class RealisticTreeHeightsModSystem : ModSystem
         cfg.Generators ??= new Dictionary<string, float>();
         cfg.CrownFactors ??= new Dictionary<string, float>();
         cfg.TrunkDiameters ??= new Dictionary<string, float>();
+        cfg.AddedTrees ??= new Dictionary<string, float>();
+        UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
+        UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
+        UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
+        // 0.4.1 spaced by the sum of both crowns at 0.8; 0.4.2 changed the rule, and 0.8 would space far too much.
+        if (Math.Abs(cfg.CrownSpacing - 0.8f) < 0.001f)
+        {
+            cfg.CrownSpacing = new TreeHeightConfig().CrownSpacing;
+            api.Logger.Notification("[RealisticTreeHeights] CrownSpacing: old default 0.8 updated to {0}", cfg.CrownSpacing);
+        }
         // Write the file back so settings added in a newer version show up in it.
         try { api.StoreModConfig(cfg, ConfigFile); } catch (Exception e) { api.Logger.Warning("[RealisticTreeHeights] Could not update ModConfig/{0}: {1}", ConfigFile, e.Message); }
         return cfg;

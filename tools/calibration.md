@@ -41,7 +41,7 @@
 | truemulga | 3 / 4 / 6 | 10 / 15 / 20 | 7 -> 16 |
 | vineykapok | 5 / 8 / 10 | 25 / 39 / 50 | 31 -> 113 |
 | walnut | 10 / 15 / 21 | 24 / 36 / 47 | 109 -> 294 |
-| willow | 7 / 11 / 14 | 18 / 25 / 33 | 61 -> 101 |
+| willow | 7 / 11 / 14 | 12 / 19 / 24 | 61 -> 129 |
 
 Another tree mod already changed these trees; the mod compensates so the result is the same as on vanilla files:
 
@@ -133,7 +133,7 @@ Set by hand (not calibrated): `dwarfbirch` 1.0 and `sugarmaplesmall` 1.0 (shrubs
 | truemulga | 10 -> 10 | 6 -> 6 | 1 (1) -> 1 (1) | 16 -> 16 |
 | vineykapok | 25 -> 25 | 21 -> 21 | 1 (1) -> 1 (1) | 114 -> 114 |
 | walnut | 23 -> 23 | 9 -> 15 | 1 (1) -> 1 (4) | 286 -> 581 |
-| willow | 17 -> 17 | 7 -> 11 | 1 (1) -> 1 (4) | 99 -> 227 |
+| willow | 12 -> 14 | 7 -> 17 | 1 (1) -> 1 (4) | 129 -> 603 |
 
 `python calibrate_widths.py <treegen dir> <treengenproperties.json> 120` (simulator):
 
@@ -177,3 +177,112 @@ Set by hand (not calibrated): `dwarfbirch` 1.0 and `sugarmaplesmall` 1.0 (shrubs
 | willow | 14 | 1.62 | 8 -> 13 | 1.3 | 1 -> 1 (4) | 197 -> 528 |
 
 That run had crown targets for more generators; the ones dropped from `widths.json` are explained in calibrate_widths.py. Kapok was rerun with a 20 m target: factor 2.63.
+
+## 2x2 trunks into the crown (0.2.1)
+
+`tools/EngineCheck` with 300 trees per generator on Vintage Story 1.22.7 files. Trees whose base is 2x2:
+their share of all trees, and the median height of the 2x2 as a share of the main trunk's log height.
+Before 0.2.1 the 2x2 narrowed by width alone and often ended well below the first branches.
+
+| Generator | Trees with a 2x2 base | 2x2 height, 0.2.0 -> 0.2.1 | Blocks per tree, 0.2.0 -> 0.2.1 |
+| --- | --- | --- | --- |
+| baldcypress | 44% | 18% -> 73% | 76 -> 80 |
+| baldcypressswamp | 44% | 17% -> 75% | 75 -> 79 |
+| englishoak | 14% | 46% -> 100% | 1454 -> 1454 |
+| fir | 15% | 62% -> 100% | 423 -> 423 |
+| purpleheart | 37% | 47% -> 88% | 505 -> 505 |
+| walnut | 6% | 19% -> 100% | 603 -> 603 |
+| kapok | 62% | 100% -> 100% | 806 -> 818 |
+| largekapok, largekapok2, oldenglishoak, redwoodpine | 100% | unchanged | unchanged |
+
+100% means the main trunk's logs end inside the crown at or below the hold point, so the 2x2 runs to
+the top of the logs. Heights and crowns are unchanged.
+
+## Willow shape (0.2.2)
+
+`tools/EngineCheck` with 300 trees on Vintage Story 1.23.0-pre4 files (willow only exists in 1.23). The
+willow rows in the engine tables above are from this run; the simulator rows (factor 2.48, crown 1.62) are
+from before the reshape and no longer apply. With `RealisticShapes` the willow gets a short trunk that
+forks into rising limbs, a domed crown and hanging curtains (`src/Shapes.cs`). Height factor 1.5 and
+crown factor 2.5 are set by hand, aiming at a weeping willow: 10-15 m tall, crown as wide as it is tall.
+
+| | Height median / p90 / max | Crown median | Blocks per tree |
+| --- | --- | --- | --- |
+| Vanilla | 7 / 11 / 14 | 7 | 61 |
+| 0.2.1 (factor 2.48, crown 1.62, vanilla shape) | 18 / 25 / 33 | 11 | 227 |
+| 0.2.2 (factor 1.5, crown 2.5, reshaped) | 14 | 17 | 603 |
+
+The other generators are unchanged: the 1.22.7 run matches the tables above row for row.
+
+## Willow generator (0.3.0)
+
+`tools/EngineCheck`, 300 trees, Vintage Story 1.23.0-pre4. With `RealisticShapes` the mod's own willow
+generator replaces the game's (`src/WillowGenerator.cs`); the 0.2.2 rows above are the fallback.
+
+| Generator | Height median / p90 / max | Crown median | Blocks per tree | ms per tree |
+| --- | --- | --- | --- | --- |
+| willow (mod generator) | 15 / 21 / 27 | 16 | 607 | 0.9 |
+
+## Own generators (0.4.0)
+
+`tools/EngineCheck`, 300 trees, Vintage Story 1.23.0-pre4, sizes drawn from each generator's worldgen entry.
+0.4.0 adds the English oak (`src/OakGenerator.cs`); the willow's numbers are unchanged after moving the
+shared placement code into `src/OwnTreeGenerator.cs`. Trunk = log blocks at 1 m above ground. For
+comparison, the game's oak with heights and widths (0.3.0) was 26 m tall, 15 m crown, 1454 blocks.
+
+| Generator | Height median / p90 / max | Crown median / p90 | Trunk at the base median (max) | Blocks per tree | ms per tree |
+| --- | --- | --- | --- | --- | --- |
+| willow (mod generator) | 15 / 21 / 27 | 16 / 24 | 1 (4) | 607 | 0.6 |
+| englishoak (mod generator) | 23 / 35 / 37 | 23 / 33 | 4 (11) | 1194 | 0.9 |
+
+## Added species (0.5.0)
+
+`tools/EngineCheck`, 300 trees (200 for chopping). Vintage Story 1.22.7 and 1.23.0-pre4 give the same numbers.
+
+| Generator | Height median / p90 / max | Crown median / p90 | Trunk at the base median (max) | Blocks per tree | ms per tree | Left after chopping, median / p90 | Over the axe's limit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| sugi | 34 / 47 / 51 | 8 / 12 | 1 (4) | 386 | 0.3 | 0.4 / 1.1 % | 0% |
+| hinoki | 24 / 33 / 36 | 7 / 9 | 1 (1) | 200 | 0.1 | 0.2 / 0.8 % | 0% |
+| momifir | 33 / 46 / 50 | 10 / 15 | 1 (4) | 443 | 0.4 | 0.3 / 0.8 % | 0% |
+| giantsequoia | 68 / 87 / 92 | 20 / 27 | 35 (122) | 1716 | 2.3 | 3.2 / 4.7 % | 30% (leaves only) |
+
+Share of trees the game's own `WgenTreeSupplier` picks in dense forest, 20000 picks per row (1.22.7; before `CrownSpacing`):
+
+| Climate at ground level | sugi | hinoki | momifir | giantsequoia |
+| --- | --- | --- | --- | --- |
+| Warm, very wet lowland (14 C, rain 215) | 47% | 6% | 17% | 0% |
+| Mild, wet hills (12 C, rain 180) | 34% | 20% | 19% | 0% |
+| Cool, moderately wet mountainside (9 C, rain 140) | 0% | 8% | 8% | 2% |
+| Temperate lowland (10 C, rain 120) | 0% | 0% | 1% | 0% |
+| Taiga, dry steppe, tropics | 0% | 0% | 0% | 0% |
+
+## Chopping (0.4.3)
+
+`tools/EngineCheck`, 200 trees each, Vintage Story 1.23.0-pre4 (1.22.7 gives the same oak numbers; it has no
+willow). Trees are cut at the lowest or second block with the game's own `ItemAxe.FindTree`. "Left" is the
+share of the tree's blocks still standing, for trees within the axe's limit of 2500 blocks.
+
+| Generator | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |
+| --- | --- | --- | --- | --- |
+| englishoak (game, unscaled) | 0.1 / 5.0 | 0% | 0% | 12 |
+| englishoak (mod generator) | 0.4 / 0.8 | 0% | 19% (36%) | 34 |
+| willow (game, unscaled) | 29.4 / 61.1 | 2% | 0% | 8 |
+| willow (mod generator) | 4.8 / 8.3 | 0% | 3% (20%) | 25 |
+
+Before 0.4.3, cut at the lowest block, the mod's oak left 78.6 / 91.9 and its willow 92.3 / 94.8.
+What the willow still leaves is the lowest ends of its curtains, outside the axe's reach.
+
+## Spacing
+
+`tools/EngineCheck` on Vintage Story 1.23.0-pre4 files, 0.4.2 rule: a dense temperate forest (englishoak, walnut,
+silverbirch, sugarmaple, norwaymaple, scotspine, riverbirch, larch, fir), 16x16 chunks, 70 +- 40 spots per
+chunk, all kept, measured away from the edges. Big = crown at least 12 blocks wide; merged = another big tree
+closer than half the sum of their radii. Target: European old-growth medians, ~340 trees/ha and ~75 large.
+
+| CrownSpacing | Trees per ha | Big trees per ha | Median distance to nearest tree | Big crowns merged | Clark-Evans |
+| --- | --- | --- | --- | --- | --- |
+| 0 (game) | 683 | 247 | 2.0 m | 100% | 0.99 |
+| 0.4 | 419 | 113 | 3.0 m | 91% | 1.24 |
+| 0.55 | 336 | 79 | 3.2 m | 77% | 1.29 |
+| 0.7 | 277 | 56 | 4.0 m | 54% | 1.32 |
+| 1.0 | 197 | 34 | 5.0 m | 18% | 1.35 |

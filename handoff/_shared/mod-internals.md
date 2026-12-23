@@ -1,0 +1,141 @@
+# Mod internals and engine quirks
+
+Stable reference for anyone changing `src/`. Player-facing behaviour is in `../../README.md`; this file
+is the why behind the code.
+
+## How the patch works
+
+- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). Nothing runs on clients.
+- A Harmony **postfix on `TreeGeneratorsUtil.LoadTreeGenerators`** scales every generator right after the
+  game builds them (worldgen start and `/wgen treegen reload`). A second pass at
+  `EnumServerRunPhase.RunGame` catches generators that other mods register later.
+- Each `TreeGen` keeps its settings in a **private field `config`** (`TreeGenConfig`), read with
+  `AccessTools.Field(typeof(TreeGen), "config")`. If a game update renames it, the mod logs an error and
+  leaves trees alone. That's the first thing to check on a new game version.
+- A `ConditionalWeakTable` remembers which configs were already scaled, so a reload never scales twice.
+
+## Heights
+
+- Trunk height is about `size * sizeMultiplier / widthloss`. The mod **divides trunk `widthloss` by the
+  generator's height factor** (`Defaults.Factors`, overridable in config). Branches keep their lengths,
+  so crowns stay close to vanilla.
+- **`widthlossCurve` < 1 runs away.** Such a trunk (vanilla: `greenspirecypress`) shrinks its loss near the
+  top; with a lower `widthloss` it may never run out of width and grows to the engine's 5000-block cap.
+  The mod converts the curve into a plain loss that gives the same trunk length at a typical size, sets
+  the curve to 1, then scales. If it can't (5000 steps or zero width), it leaves the tree alone.
+- **Unknown generators** (other mods' trees) get `UnknownGeneratorFactor` (2.5) and are skipped if
+  `sizeMultiplier` < `UnknownMinSizeMultiplier` (0.5), which catches shrubs.
+- **Compensating for other tree mods:** `Defaults.Vanilla` stores each vanilla tree's original
+  `sizeMultiplier` and trunk `widthloss`. If another mod changed them, the factor is reduced so the tree
+  still lands near real height (`CompensateForOtherTreeMods`).
+- Factors are clamped to 0.1 to 20.
+
+## Widths (`RealisticWidths`)
+
+- **Crowns:** each branch's `widthLoss` is divided by the crown factor, so branches grow longer.
+- **Trunks:** generators in `TrunkDiameters` get extra trunk columns (`src/TrunkColumn.cs`, a
+  `TreeGenTrunk` subclass) around the main trunk.
+- Engine quirks (VSEssentials `TreeGen`, same in 1.22.7 and 1.23.0-pre4):
+  - Every trunk uses `trunks[0]`'s `dieAt` and `widthloss`; per-trunk values in JSON do nothing.
+  - `growBranch` stops when `getBlockId` returns 0. `TrunkColumn` returns 0 below its minimum width,
+    which ends a column cleanly instead of leaving a pillar of leaves.
+  - More than one trunk sets `wideTrunk`, which makes the tree grow through solid blocks.
+  - Only redwood has `logsection` blocks and `logquad` has no grown variant, so extra columns use plain
+    grown logs.
+- Branch shortening can't narrow `himalayanbirch`, `japanesemaple`, `oldenglishoak` or `vineykapok`
+  (their width comes from leaning or forked trunks). Kapok aims at a 20 m crown: 30 m cost over ten times
+  the blocks.
+
+## Shapes (`RealisticShapes`)
+
+- `src/Shapes.cs` changes the branching of generators that look wrong at real size. Order per generator:
+  `Scale` (height), `ShapeBeforeWidths`, `ApplyWidths`, `ShapeAfterWidths`. Trunk changes go before
+  widths so trunk columns copy the reshaped main trunk; anything that depends on the crown factor goes
+  after.
+- A shape only applies if the config still has the vanilla layout it was made for (`Shapes.Fits`), so a
+  tree another mod rebuilt is left alone.
+- **Own generators.** With `RealisticShapes`, `ReplaceGenerators` swaps the generators listed in
+  `OwnGenerators` (`game:willow` -> `WillowGenerator`, `game:englishoak` -> `OakGenerator`) in
+  `sapi.World.TreeGenerators` after scaling. Both derive from `OwnTreeGenerator`, which does the placing and
+  the forest floor; a subclass only returns block offsets and kinds from `Shape`. A config height or crown
+  factor other than the default scales the tree by its ratio to the default. The willow: It builds the
+  tree geometrically (trunk, Bezier limbs, a half-ellipsoid crown of leaves, curtains), takes block ids
+  from the willow config (`topLeavesBlockId` via reflection; 1.22.x lacks it), only places into air,
+  replaceable blocks or (for logs) leaves, and calls the internal `ForestFloorSystem` methods by
+  reflection for the forest floor. `/wgen tree willow` uses it too. The oak (`OakGenerator`): short trunk,
+  3-5 main limbs grown as steered random walks towards targets in the crown (so they twist), each forking
+  2-3 times, 1-2 near-level low limbs off the trunk, and leaf clumps over the top and sides of a flattened
+  dome whose reach varies with direction; leaves, branchy leaves and logs from the englishoak config
+  (works on 1.22.7 and 1.23). The TreeGen shape below is the
+  fallback if the willow can't be read.
+- **Chopping.** `ItemAxe.FindTree` goes from the cut through touching blocks of the same
+  `treeFellingGroupCode`, never from leaves back to branchy leaves or from either back to logs, takes at most
+  about 2500 blocks, and only goes sideways twice as far as it is above the cut. It finds leaves by a number:
+  the game gives each tree one of seven (`leaves-grown1-oak` to `leaves-grown7-oak`). Leaves without a number
+  (`leaves-grown-oak`, what `treeBlocks.leavesBlockId` holds) stay in the air. So `OwnTreeGenerator` picks a
+  number per tree and `JoinToTrunk` turns logs not joined to the trunk by logs into branchy leaves, and
+  branchy leaves not joined to a log into plain ones. Oak limbs also stay above the axe's sideways limit.
+  A new generator gets this from the base class; add it to the chop test in EngineCheck.
+- Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
+  `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
+  taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,
+  width x0.9 per limb), starts limbs at 0.55 rad from vertical bending outwards (`angleVertEvolve` linear
+  1.1), and grows the hanging branches (branches[1], `gravityDrag` 2) from 30% out each limb, wider towards
+  the tip (`branchWidthMultiplierEvolve` linear 3 from 0.3), at 1.3x vanilla length whatever the crown
+  factor.
+- `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
+  checked with EngineCheck.
+
+## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
+
+- No assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
+  `game:giantsequoia` after every `LoadTreeGenerators`, borrowing the blocks and forest floor of `redwoodpine`
+  or `fir`. They sit in the `game` domain because `/wgen tree` only looks there.
+- Worldgen: a postfix on the internal `WgenTreeSupplier.LoadTrees` appends their `TreeVariant`s to
+  `treeGenProps.TreeGens`. A species with `AddedTrees` 0 is left out of the list, because the game still
+  picks a tree of weight 0 when nothing else fits.
+- `SuitabilitySizeBonus` is 0 on purpose: the game's bonus depends on spawn weight, so with it a rare tree
+  always comes out larger than `MaxSize`. Size 1 is a tree of `TypicalHeight`.
+- They grow whatever `RealisticShapes` says (there is no vanilla shape to go back to).
+- To add another conifer: one entry in `NewTrees.All`, plus `factors.json` (1.0) and `widths.json` (`crown` 1.0,
+  `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Rerunning the
+  calibrators doesn't print these entries, so keep them when pasting their JSON.
+
+## Spacing (`CrownSpacing`)
+
+- `src/Spacing.cs`. Worldgen trees come from `GenVegetationAndPatches.genTrees` (VSEssentials): about
+  `treesPerChunk` (gaussian 70 +- 40) random spots per chunk, each kept with chance forest^2, no spacing check.
+- Hook: a Harmony postfix on `WgenTreeSupplier.GetRandomGenForClimate` (big, so not inlined; the one-line
+  `GetRandomTreeGenForClimate` and `TreeGenInstance.GrowTree` could be inlined, so they aren't patched).
+  When `gens` is `treeGenProps.TreeGens` (not shrubs) it wraps the returned instance's `treeGen` in a
+  `SpacedTree`, which grows the tree only if `TryReserve` finds room. `sapi.World.TreeGenerators` is
+  untouched, so saplings and `/wgen tree` work as before, and the mod's own generators (willow, oak) are spaced too.
+- Rule (0.4.2): skip if distance < `CrownSpacing` x (0.5 + 0.5u) x 2 x min(r_new, r_old), u random per new
+  tree from the worldgen random. 0.4.1 used `CrownSpacing` x (r_new + r_old) at 0.8: user found it too sparse
+  and too even. Default 0.55 matches European old-growth medians (~340 trees/ha, ~75 large); a config still at
+  0.8 is reset to the new default on load.
+- Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
+  `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
+  generators: 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
+  generator needs its own entry.
+- Positions live in memory per chunk (last 16384 chunks), so chunks from an earlier session are unknown.
+
+## Changing a default
+
+
+The config file stores every default it was first written with (`Generators`, `CrownFactors`,
+`TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,
+add the old value to `SupersededDefaults` in `RealisticTreeHeightsModSystem.cs`: on load, a config value
+still equal to the old default is updated, and a value the player chose is kept. (0.2.2 shipped the willow
+shape without this at first, and the user's world kept the old willow factors.)
+
+## Data flow for the defaults
+
+```
+calibrate.py  -> tools/factors.json --+
+                                      +--> gen_defaults.py --> src/Defaults.cs (generated, don't edit)
+calibrate_widths.py -> tools/widths.json -+
+```
+
+`tools/sim.py` is a Python port of `TreeGen.growBranch` used by the calibrators. `tools/EngineCheck`
+runs the real game code and is the source of truth when the two disagree.

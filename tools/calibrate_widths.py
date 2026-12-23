@@ -19,9 +19,10 @@ HEIGHT = json.load(open(os.path.join(HERE, 'factors.json')))
 CROWN = {
     'silverbirch': 10, 'riverbirch': 14, 'englishoak': 16, 'walnut': 15,
     'sugarmaple': 13, 'norwaymaple': 12, 'crimsonkingmaple': 10,
-    'scotspine': 8, 'purpleheart': 16, 'ebony': 10, 'willow': 14,
+    'scotspine': 8, 'purpleheart': 16, 'ebony': 10,
     'kapok': 20,  # low end of 20-40 m: a wider kapok crown costs 10+ times the blocks
 }
+# willow: crown 2.5 set by hand in widths.json (its shape comes from src/Shapes.cs, which sim.py doesn't model).
 # Not set on purpose: himalayanbirch, japanesemaple, oldenglishoak and vineykapok get their extra width
 # from leaning or forked trunks, not branch length, so shorter branches can't narrow them (they only
 # strip leaves). largekapok / largekapok2 are already 24-25 m wide, inside the real range.

@@ -41,19 +41,191 @@ foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").O
     var v = Measure(Load(file), name, mn, mx, bon, n);
     var c = Load(file);
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+    modType.GetMethod("ShapeBeforeWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var s = Measure(c, name, mn, mx, bon, n);
     Console.WriteLine($"| {name} | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
     modType.GetMethod("ApplyWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+    modType.GetMethod("ShapeAfterWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var w = Measure(c, name, mn, mx, bon, n);
-    widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {s.blocks} -> {w.blocks} |");
+    widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {w.core} | {s.blocks} -> {w.blocks} |");
 }
 Console.WriteLine();
 Console.WriteLine("Widths (RealisticWidths on), compared with heights only. Crown = median widest extent in blocks; trunk = log blocks at 1 m above ground, median (max).");
 Console.WriteLine();
-Console.WriteLine("| Generator | Height median | Crown | Trunk blocks at the base | Blocks per tree |");
-Console.WriteLine("| --- | --- | --- | --- | --- |");
+Console.WriteLine("2x2 core = trees with a 2x2 base: share of trees, and median height of the 2x2 as a share of the log trunk's height (the main trunk's logs, counted from the ground).");
+Console.WriteLine();
+Console.WriteLine("| Generator | Height median | Crown | Trunk blocks at the base | 2x2 core | Blocks per tree |");
+Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
 foreach (var row in widthRows) Console.WriteLine(row);
 Console.WriteLine();
+
+// The mod's own generators (replace the game's when RealisticShapes is on). Willow is 1.23 only.
+var ownRows = new List<string>();
+foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenConfig, OwnTreeGenerator>)[]
+{
+    ("willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+    ("englishoak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+})
+{
+    string file = Path.Combine(wg, "treegen", name + ".json");
+    if (!File.Exists(file)) continue;
+    var oc = Load(file);
+    var entry = entries.FirstOrDefault(e => (string)e["Generator"] == name);
+    float mn = entry?["MinSize"]?.Value<float>() ?? 0.2f, mx = entry?["MaxSize"]?.Value<float>() ?? 1f, bon = entry?["SuitabilitySizeBonus"]?.Value<float>() ?? 0.5f;
+    var ffs0 = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+    var own = create(new TreeGen(oc, 0, ffs0), oc);
+    var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>(); var ls = new List<int>();
+    var rnd = new Random(1);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    for (int i = 0; i < n; i++)
+    {
+        float size = mn + (float)rnd.NextDouble() * (mx - mn) + bon * (float)Math.Pow(rnd.NextDouble(), 2);
+        var world = FakeWorld.Create();
+        own.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
+        var fw = (FakeWorld)(object)world;
+        hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1); ls.Add(fw.LogsAt(101));
+    }
+    hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
+    ownRows.Add($"| {name} (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+}
+// The species the mod adds (NewTrees), at the sizes its own worldgen entries give.
+foreach (var sp in NewTrees.All)
+{
+    var gen = NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json")));
+    var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>(); var ls = new List<int>();
+    var rnd = new Random(1);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    for (int i = 0; i < n; i++)
+    {
+        var world = FakeWorld.Create();
+        gen.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = NewTreeSize(sp, rnd), skipForestFloor = true }, new NormalRandom(i + 1));
+        var fw = (FakeWorld)(object)world;
+        hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1); ls.Add(fw.LogsAt(101));
+    }
+    hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
+    ownRows.Add($"| {sp.Code.Substring(5)} (added species) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+}
+if (ownRows.Count > 0)
+{
+    Console.WriteLine("The mod's own generators (used with RealisticShapes): height median / p90 / max, crown median / p90, trunk blocks at the base median (max), blocks per tree, ms per tree");
+    Console.WriteLine();
+    Console.WriteLine("| Generator | Height | Crown | Trunk at the base | Blocks per tree | ms per tree |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (var row in ownRows) Console.WriteLine(row);
+    Console.WriteLine();
+}
+
+// Chopping: the axe must take down the mod's own trees whole. It finds a tree's leaves by the leaf number the
+// game gives each tree, so a generator that places other leaves leaves its crown hanging in the air.
+var failures = new List<string>();
+{
+    const double maxLeftMedian = 5, maxLeftP90 = 10; // percent of a tree's blocks; the axe never reaches a willow's lowest curtain ends
+    Console.WriteLine("Chopping, with the game's own axe code: blocks left standing after the trunk is cut, % of the tree (trees within the axe's limit of 2500 blocks).");
+    Console.WriteLine();
+    Console.WriteLine("| Generator | Blocks per tree | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (var (name, wood, create) in new List<(string, string, System.Func<ITreeGenerator, TreeGenConfig, ITreeGenerator>)>
+    {
+        ("englishoak", "oak", null), ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+        ("willow", "willow", null), ("willow", "willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+    })
+    {
+        string file = Path.Combine(wg, "treegen", name + ".json");
+        if (!File.Exists(file)) continue;
+        var types = ChopCheck.Blocks(vs, wood);
+        var c = Load(file);
+        ChopCheck.Resolve(c, types);
+        var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+        ITreeGenerator gen = new TreeGen(c, 0, ffs);
+        if (create != null) gen = create(gen, c);
+        string label = name + (create != null ? " (mod generator)" : " (game, unscaled)");
+        var r = ChopCheck.Run(gen, types, q => 0.2f + (float)q.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(q.NextDouble(), 2), Math.Min(n, 200));
+        Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
+        if (create != null && (r.LogsLeftTrees > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90))
+            failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees} trees keep logs above the stump, limit 0");
+    }
+    foreach (var sp in NewTrees.All)
+    {
+        var types = ChopCheck.Blocks(vs, sp.Source == "game:fir" ? "pine" : "redwood");
+        var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
+        ChopCheck.Resolve(c, types);
+        c.treeBlocks.otherLogBlockId = 0; // a resin log fells like a plain one, and isn't among these blocks
+        string label = sp.Code.Substring(5) + " (added species)";
+        var r = ChopCheck.Run(NewTree(sp, c), types, q => NewTreeSize(sp, q), Math.Min(n, 200));
+        Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
+        if (r.LogsLeftTrees > 0 || r.OverLogsLeft > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90)
+            failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees + r.OverLogsLeft} trees keep logs above the stump, limit 0");
+    }
+    Console.WriteLine();
+}
+
+// The added species in worldgen: the Harmony postfix's target must exist, and the game's own picker must choose
+// them where their climate is, not where it isn't.
+{
+    if (HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees") == null) failures.Add("WgenTreeSupplier.LoadTrees not found: the added species would never spawn");
+    ClimateCheck.Run(vs, props, failures);
+}
+
+// Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
+// dense temperate forest laid out the way the game does it (random spots per 32x32 chunk) should thin out
+// to old-growth densities: about 340 trees per ha in all, about 75 big ones (European old-growth medians,
+// Burrascano et al. 2013), with crowns still overlapping irregularly.
+{
+    var h = new HarmonyLib.Harmony("realistictreeheights.enginecheck");
+    h.Patch(HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), nameof(WgenTreeSupplier.GetRandomGenForClimate)),
+        postfix: new HarmonyLib.HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
+    h.UnpatchAll(h.Id);
+    Console.WriteLine("Spacing: Harmony postfix on WgenTreeSupplier.GetRandomGenForClimate applies.");
+    Console.WriteLine();
+    var mix = new[] { "englishoak", "walnut", "silverbirch", "sugarmaple", "norwaymaple", "scotspine", "riverbirch", "larch", "fir" };
+    Console.WriteLine("Dense temperate forest, 16x16 chunks, 70 +- 40 spots per chunk, all kept (forest map at 255). Big = crown at least 12 blocks wide. Big crowns merged = share of big trees with another big tree closer than half the sum of their radii. Clark-Evans: 1 random, below 1 clumped, above 1 evenly spaced.");
+    Console.WriteLine();
+    Console.WriteLine("| CrownSpacing | Trees per ha | Big trees per ha | Median distance to nearest tree | Big crowns merged | Clark-Evans |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (float sp in new[] { 0f, 0.4f, 0.55f, 0.7f, 1f })
+    {
+        Spacing.Init(null, sp, _ => 1f);
+        var rnd = new Random(7);
+        var placed = new List<(int x, int z, float r)>();
+        int chunks = 16;
+        for (int cx = 0; cx < chunks; cx++)
+            for (int cz = 0; cz < chunks; cz++)
+            {
+                double g = 0; for (int k = 0; k < 3; k++) g += rnd.NextDouble();
+                int count = Math.Max(0, (int)(70 + 40 * (g / 3 * 2 - 1)));
+                for (int i = 0; i < count; i++)
+                {
+                    int x = cx * 32 + rnd.Next(32), z = cz * 32 + rnd.Next(32);
+                    string gen = "game:" + mix[rnd.Next(mix.Length)];
+                    float size = 0.2f + (float)rnd.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(rnd.NextDouble(), 2);
+                    float r = Spacing.Radius(gen, size);
+                    if (Spacing.TryReserve(x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
+                }
+            }
+        // Leave out a 2-chunk border, where neighbours are missing.
+        var inner = placed.Where(t => t.x >= 64 && t.x < (chunks - 2) * 32 && t.z >= 64 && t.z < (chunks - 2) * 32).ToList();
+        var nn = new List<double>(); int big = 0, merged = 0;
+        foreach (var a in inner)
+        {
+            double best = double.MaxValue; bool m = false;
+            foreach (var b in placed)
+            {
+                if (a == b) continue;
+                double dist = Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
+                if (dist < best) best = dist;
+                if (a.r >= 6 && b.r >= 6 && dist < 0.5 * (a.r + b.r)) m = true;
+            }
+            nn.Add(best);
+            if (a.r >= 6) { big++; if (m) merged++; }
+        }
+        nn.Sort();
+        double ha = (chunks - 4) * 32.0 * (chunks - 4) * 32.0 / 10000.0;
+        double ce = nn.Average() / (0.5 / Math.Sqrt(inner.Count / ha / 10000.0));
+        Console.WriteLine($"| {(sp == 0 ? "0 (game)" : sp.ToString("0.0#"))} | {inner.Count / ha:0} | {big / ha:0} | {nn[nn.Count / 2]:0.0} m | {100.0 * merged / Math.Max(1, big):0}% | {ce:0.00} |");
+    }
+    Spacing.Clear();
+    Console.WriteLine();
+}
 
 // Another tree mod already made these trees taller: the result should still land near the same height.
 foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("scotspine", 1.3f, 0.044f), ("redwoodpine", 1.82f, 0.03f) })
@@ -68,22 +240,34 @@ foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("sco
     Console.WriteLine($"| {name} (other mod: sizeMultiplier {sizeMul}, widthloss {loss}) | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
 }
 
+foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);
+return failures.Count == 0 ? 0 : 1;
+
+static ConiferGenerator NewTree(NewTrees.Species sp, TreeGenConfig source) =>
+    ConiferGenerator.TryCreate(sp.Form, new TreeGen(source, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), source, 1f);
+
+static float NewTreeSize(NewTrees.Species sp, Random rnd) => sp.Climate.MinSize + (float)rnd.NextDouble() * (sp.Climate.MaxSize - sp.Climate.MinSize);
+
 static TreeGenConfig Load(string file)
 {
     var c = JsonConvert.DeserializeObject<TreeGenConfig>(File.ReadAllText(file));
     typeof(TreeGenConfig).GetMethod("Init", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(c, new object[] { new AssetLocation("x"), ConsoleLogger.Create() });
     var b = c.treeBlocks;
-    b.logBlockId = 1; b.otherLogBlockId = 1; b.leavesBlockId = 2; b.topLeavesBlockId = 2; b.leavesBranchyBlockId = 2;
+    // Field names differ between game versions (1.22.7 has no topLeavesBlockId), so set what exists.
+    foreach (var (f, v) in new[] { ("logBlockId", 1), ("otherLogBlockId", 1), ("leavesBlockId", 2), ("topLeavesBlockId", 2), ("leavesBranchyBlockId", 2) })
+        typeof(TreeGenBlocks).GetField(f)?.SetValue(b, v);
     b.trunkSegmentBlockIds = new[] { 1, 1, 1, 1 };
     typeof(TreeGenBlocks).GetField("leavesByLevel", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public).SetValue(b, new[] { new[] { 2 } });
     return c;
 }
 
-static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseMax) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
+static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseMax, string core) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
 {
     var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
     var gen = new TreeGen(c, 0, ffs);
     var rnd = new Random(1);
+    int cx = 5000 + (int)Math.Floor(c.trunks[0].dx), cz = 5000 + (int)Math.Floor(c.trunks[0].dz);
+    var coreShares = new List<double>();
     var heights = new List<int>(); var blocks = new List<int>(); var crowns = new List<int>(); var bases = new List<int>();
     for (int i = 0; i < n; i++)
     {
@@ -94,9 +278,14 @@ static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseM
         heights.Add(fw.MaxY < 0 ? 0 : fw.MaxY - 100); blocks.Add(fw.Count);
         crowns.Add(fw.Count == 0 ? 0 : Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1);
         bases.Add(fw.LogsAt(101));
+        int logTop = fw.ColumnTop(cx, cz, 101);
+        int coreTop = Math.Min(Math.Min(fw.ColumnTop(cx, cz, 101), fw.ColumnTop(cx + 1, cz, 101)), Math.Min(fw.ColumnTop(cx, cz + 1, 101), fw.ColumnTop(cx + 1, cz + 1, 101)));
+        if (coreTop >= 101 && logTop >= 101) coreShares.Add((coreTop - 100.0) / (logTop - 100.0));
     }
+    coreShares.Sort();
+    string core = coreShares.Count == 0 ? "-" : $"{100 * coreShares.Count / n}% of trees, {coreShares[coreShares.Count / 2]:P0} up";
     heights.Sort(); blocks.Sort(); crowns.Sort(); bases.Sort();
-    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1]);
+    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1], core);
 }
 
 /// <summary>Prints warnings and errors; ignores everything else.</summary>
@@ -117,6 +306,12 @@ public class FakeWorld : DispatchProxy
     readonly HashSet<(int, int, int)> placed = new();
     readonly Dictionary<(int, int, int), int> ids = new();
     public int LogsAt(int y) => ids.Count(kv => kv.Key.Item2 == y && kv.Value == 1);
+    /// <summary>Top of the unbroken run of logs in column (x, z) from y up, or y - 1 if there is no log at y.</summary>
+    public int ColumnTop(int x, int z, int y)
+    {
+        while (ids.TryGetValue((x, y, z), out int id) && id == 1) y++;
+        return y - 1;
+    }
     static readonly Block air = new Block { BlockId = 0, BlockMaterial = EnumBlockMaterial.Air };
     static readonly Block wood = new Block { BlockId = 1, BlockMaterial = EnumBlockMaterial.Wood };
     static readonly Block leaves = new Block { BlockId = 2, BlockMaterial = EnumBlockMaterial.Leaves };
