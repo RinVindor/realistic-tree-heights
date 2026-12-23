@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-15. Update this file at the end of every session.
+Updated 2026-12-18. Update this file at the end of every session.
 
 ## Versions
 
@@ -16,7 +16,7 @@ Updated 2026-12-15. Update this file at the end of every session.
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
 
-Both zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.2.0.
+Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.4.1. PR #9 (0.4.2, looser old-growth spacing, default `CrownSpacing` 0.55) is open.
 
 ## Verified
 
