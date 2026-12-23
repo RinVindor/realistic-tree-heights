@@ -27,7 +27,7 @@ public static class ChopCheck
     /// <param name="LogsLeftTrees">Trees with logs left above the stump. (With a 2x2 trunk the axe leaves the other logs at the
     /// height you chop at, in the game's own trees too.)</param>
     /// <param name="Effort">Median chopping time, as a multiple of a single log's (ItemAxe.OnBlockBreaking).</param>
-    public readonly record struct Result(int Trees, int Blocks, double LeftMedian, double LeftP90, int LogsLeftTrees, int OverLimit, double OverLeftMedian, double Effort);
+    public readonly record struct Result(int Trees, int Blocks, double LeftMedian, double LeftP90, int LogsLeftTrees, int OverLimit, double OverLeftMedian, double Effort, int OverLogsLeft);
 
     /// <summary>Block ids for one wood: 1 log, 2 / 3 unnumbered leaves / branchy leaves, 11-17 / 21-27 the numbered ones.</summary>
     public static Dictionary<int, Block> Blocks(string vs, string wood)
@@ -88,7 +88,7 @@ public static class ChopCheck
     {
         var axe = (ItemAxe)RuntimeHelpers.GetUninitializedObject(typeof(ItemAxe));
         var rnd = new Random(1);
-        var left = new List<double>(); var overLeft = new List<double>(); var effort = new List<double>(); var count = new List<int>(); int logTrees = 0, over = 0;
+        var left = new List<double>(); var overLeft = new List<double>(); var effort = new List<double>(); var count = new List<int>(); int logTrees = 0, over = 0, overLogs = 0;
         for (int i = 0; i < n; i++)
         {
             var ba = DispatchProxy.Create<IBlockAccessor, BlockWorld>();
@@ -108,14 +108,19 @@ public static class ChopCheck
             count.Add(w.Placed.Count);
             double percent = 100.0 * rest.Count / w.Placed.Count;
             effort.Add(Math.Max(1.0, Math.Sqrt(resistance / 1.45)));
+            // The axe goes outwards twice as far as it is above the cut, so on a trunk many blocks wide it leaves a
+            // slanted stump: those logs stand on the ground. Any other log left above the cut hangs in the air.
+            bool logsLeft = rest.Any(kv => kv.Value == 1 && kv.Key.y > foot[0].y
+                && Math.Sqrt(Math.Pow(kv.Key.x - foot[0].x, 2) + Math.Pow(kv.Key.z - foot[0].z, 2)) - 1 < 2 * (kv.Key.y - foot[0].y));
+            if (logsLeft && felled.Count > AxeLimit) overLogs++;
             if (felled.Count > AxeLimit) { over++; overLeft.Add(percent); continue; } // too big for any axe: not a fault in how the tree is built
             left.Add(percent);
-            if (rest.Any(kv => kv.Value == 1 && kv.Key.y > foot[0].y)) logTrees++;
+            if (logsLeft) logTrees++;
         }
         double At(List<double> l, double share) { l.Sort(); return l.Count == 0 ? 0 : l[(int)(l.Count * share)]; }
         count.Sort();
         if (count.Count == 0) throw new InvalidOperationException("No tree with a log at its foot.");
-        return new Result(count.Count, count[count.Count / 2], At(left, 0.5), At(left, 0.9), logTrees, over, At(overLeft, 0.5), At(effort, 0.5));
+        return new Result(count.Count, count[count.Count / 2], At(left, 0.5), At(left, 0.9), logTrees, over, At(overLeft, 0.5), At(effort, 0.5), overLogs);
     }
 }
 

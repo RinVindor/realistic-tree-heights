@@ -72,11 +72,23 @@ public class TreeHeightConfig
     public Dictionary<string, float> TrunkDiameters = new(Defaults.TrunkDiameters);
 
     /// <summary>
-    /// Space out trees in newly generated forest by crown size, as in old-growth forest. A tree is left out
-    /// when its trunk would stand closer to another tree than CrownSpacing x (0.5 to 1, random per tree)
-    /// x the smaller tree's crown width. Big trees keep apart, small ones can stand at a big tree's edge,
-    /// and crowns overlap irregularly. Higher spaces trees more; 0 turns it off (trees placed as the game
-    /// does). Only affects new chunks.
+    /// How common the species this mod adds are in newly generated forest, compared with the default.
+    /// 1.0: as designed, 2.0: twice as likely to be picked, 0: never. They grow only where the climate suits
+    /// them; <c>/wgen tree</c> grows them anywhere.
+    /// </summary>
+    public Dictionary<string, float> AddedTrees = new()
+    {
+        ["game:sugi"] = 1f,
+        ["game:hinoki"] = 1f,
+        ["game:momifir"] = 1f,
+        ["game:giantsequoia"] = 1f,
+    };
+
+    /// <summary>
+    /// Space out trees in newly generated forest by the size of their crowns, as real trees are. A tree is
+    /// left out when its trunk would stand closer to another tree than this many times the sum of their
+    /// crown radii. 1.0: crowns just touch; 0.8 (default): crowns interlock a little, as in a closed real
+    /// forest; 0: off, trees are placed as the game does. Only affects new chunks.
     /// </summary>
     public float CrownSpacing = 0.55f;
 }

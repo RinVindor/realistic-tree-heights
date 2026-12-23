@@ -51,6 +51,9 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     /// <summary>The game's forest floor system of a TreeGen, or null.</summary>
     protected static ForestFloorSystem ForestFloorOf(ITreeGenerator gen) => forestFloorField?.GetValue(gen) as ForestFloorSystem;
 
+    /// <summary>Whether some logs are the tree's other log block (resin logs in pine), as often as the game places them.</summary>
+    protected virtual bool PlacesOtherLogs => false;
+
     /// <summary>Block offsets from the base (y 0 = first block above the ground) and their kind.</summary>
     internal abstract Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand);
 
@@ -124,6 +127,9 @@ public abstract class OwnTreeGenerator : ITreeGenerator
             outline = getOutline.Invoke(forestFloor, null) as short[];
         }
 
+        int otherLogId = PlacesOtherLogs ? config.treeBlocks.otherLogBlockId : 0;
+        double otherLogChance = otherLogId > 0 ? treeGenParams.otherBlockChance * config.treeBlocks.otherLogChance : 0;
+
         var p = new BlockPos(pos.dimension);
         foreach (var kv in blocks)
         {
@@ -131,7 +137,8 @@ public abstract class OwnTreeGenerator : ITreeGenerator
             p.Set(pos.X + x, pos.Y + 1 + y, pos.Z + z);
             if (p.Y <= 0 || p.Y >= ba.MapSizeY) continue;
             if (!CanPlace(ba, p, kv.Value == Log)) continue;
-            ba.SetBlock(kv.Value == Log ? logId : kv.Value == Branchy ? branchy : leaves, p);
+            int log = otherLogChance > 0 && kv.Value == Log && rand.NextDouble() < otherLogChance ? otherLogId : logId;
+            ba.SetBlock(kv.Value == Log ? log : kv.Value == Branchy ? branchy : leaves, p);
             if (outline != null) MarkOutline(outline, x, z);
         }
 

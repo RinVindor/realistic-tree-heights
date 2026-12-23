@@ -9,6 +9,8 @@ A typical English oak becomes about 25 m instead of 9 m, a coast redwood about 7
 Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks grow trunks wider than
 one block, and crowns that are too narrow for their species spread wider.
 
+It also adds four species the game doesn't have: **sugi**, **hinoki**, **momi fir** and **giant sequoia** (below).
+
 Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Only the server (or single-player) needs it.
 
 ## How it works
@@ -51,7 +53,8 @@ Because it works on the loaded generators rather than on vanilla files:
 | `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow and the English oak. `false` keeps vanilla shapes. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
-| `CrownSpacing` | `0.55` | Space out trees in new forest by crown size, to old-growth densities (below). Higher spaces trees more; `0`: off, trees are placed as the game does. |
+| `AddedTrees` | all `1.0` | How common each species the mod adds is, compared with the default. `2.0` is twice as likely, `0` never grows in new terrain. |
+| `CrownSpacing` | `0.8` | Space out trees in new forest by crown size (below). `1.0`: crowns just touch; `0`: off, trees are placed as the game does. |
 
 Generator keys are codes like `game:englishoak` or `somemod:sometree`; a key without a domain means `game:`.
 To find a modded generator's code, look for `[RealisticTreeHeights] <code>: ...` lines in `server-main.log`.
@@ -202,6 +205,26 @@ Typical oak: 23 m tall with a 23 m crown (real: 20-30 m, open-grown crown 20-25 
 (fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
 `Generators` and `CrownFactors` entries in the same way as the willow. The old English oak
 (`oldenglishoak`) keeps the game's generator.
+
+## Added species
+
+Four conifers, grown by the mod's own generator (`src/ConiferGenerator.cs`; sizes, shapes and climates in
+`src/NewTrees.cs`). They appear in newly generated forest where the climate suits them. Heights are for 300
+trees at worldgen sizes.
+
+| Species | Height, median (largest), m | Real, m | Form | Grows in | Wood |
+| --- | --- | --- | --- | --- | --- |
+| Sugi, Japanese cedar (`sugi`) | 34 (51) | 30-50 | Straight trunk, narrow pointed cone of dense foliage | Mild, very wet, fertile ground | Redwood |
+| Hinoki, Japanese cypress (`hinoki`) | 24 (36) | 20-35 | Slender trunk, narrow crown with a rounded top | Mild, wet, poorer and higher ground | Pine |
+| Momi fir (`momifir`) | 33 (50) | 30-50 | Broad crown of level branches in tiers | Mild, fairly wet, mixed with broadleaved trees | Pine |
+| Giant sequoia (`giantsequoia`) | 68 (92) | 76 mature, 94 record | Trunk up to 7 blocks thick on a flared foot, bare for a third or more, heavy limbs under a rounded top. A dense cone when young | Cool, moderately wet mountainsides; rare | Redwood |
+
+- They use the wood and leaves of the closest tree in the game, so the mod stays server-side. That also means
+  they drop that tree's seeds: a seed from a sugi or giant sequoia grows into the game's redwood, and one from a hinoki
+  or momi fir into its Scots pine. Only `/wgen tree <code>` and new terrain grow the added species.
+- `Generators` and `CrownFactors` have an entry for each (default `1.0`): `0.5` halves the height or crown.
+- Chopping a giant sequoia brings down all its logs, up to about 2400 (each one wears the axe). About 1 in 3
+  is over the axe's 2500-block limit, so some of its leaves stay and decay. The widest trunks leave a slanted stump.
 
 ## Spacing
 
