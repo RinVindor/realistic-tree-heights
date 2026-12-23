@@ -496,6 +496,12 @@ public class RealisticTreeHeightsModSystem : ModSystem
         UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
         UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
         UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
+        // 0.4.1 spaced by the sum of both crowns at 0.8; 0.4.2 changed the rule, and 0.8 would space far too much.
+        if (Math.Abs(cfg.CrownSpacing - 0.8f) < 0.001f)
+        {
+            cfg.CrownSpacing = new TreeHeightConfig().CrownSpacing;
+            api.Logger.Notification("[RealisticTreeHeights] CrownSpacing: old default 0.8 updated to {0}", cfg.CrownSpacing);
+        }
         // Write the file back so settings added in a newer version show up in it.
         try { api.StoreModConfig(cfg, ConfigFile); } catch (Exception e) { api.Logger.Warning("[RealisticTreeHeights] Could not update ModConfig/{0}: {1}", ConfigFile, e.Message); }
         return cfg;

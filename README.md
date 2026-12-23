@@ -234,21 +234,29 @@ branches shaded by a neighbour die back and crowded trees die off. The game plac
 per hectare, 2 m apart. Small vanilla crowns hid that; at real size the crowns merge.
 
 With `CrownSpacing` above 0, each worldgen tree gets a crown radius from its generator's measured crown
-width and its size, and is left out if its trunk would stand closer to an earlier tree than
-`CrownSpacing` times the sum of the two radii. Slim conifers can still stand close together, big oaks
-spread out, and sparse forest is unchanged. Saplings, `/wgen tree` and shrubs are not affected, and only
-newly generated chunks change.
+width and its size, and a random tolerance. It is left out if its trunk would stand closer to an earlier tree
+than `CrownSpacing` x (0.5 to 1, by the tolerance) x the smaller tree's crown width. So two big trees keep
+apart, a small tree can grow at the edge of a big one as suppressed trees do, and crowns still overlap
+irregularly. Saplings, `/wgen tree` and shrubs are not affected, and only newly generated chunks change.
 
-A dense temperate forest laid out the way the game does it (`tools/EngineCheck`):
+The default is set from old-growth forest data. A review of old-growth stands (Burrascano et al. 2013,
+Forest Ecology and Management) gives medians in Europe of about 340 trees per hectare, of which about 75 are
+large (50 cm or more across). In old-growth oak-beech forest (Petritan et al. 2014) the big canopy trees stand
+at random, while smaller trees cluster in between. A dense temperate forest laid out the way the game does it
+(`tools/EngineCheck`):
 
-| CrownSpacing | Trees per ha | Median distance to nearest tree | Crowns overlapping a neighbour | Deep overlap (closer than half) |
-| --- | --- | --- | --- | --- |
-| 0 (game) | 685 | 2.0 m | 100% | 99% |
-| 0.6 | 165 | 5.4 m | 97% | 0% |
-| 0.8 (default) | 113 | 6.7 m | 76% | 0% |
-| 1.0 | 86 | 7.8 m | 0% | 0% |
+| CrownSpacing | Trees per ha | Big trees per ha (crown 12+ blocks) | Median distance to nearest tree | Big crowns merged | Clark-Evans (1 = random) |
+| --- | --- | --- | --- | --- | --- |
+| 0 (game) | 683 | 247 | 2.0 m | 100% | 0.99 |
+| 0.4 | 419 | 113 | 3.0 m | 91% | 1.24 |
+| 0.55 (default) | 336 | 79 | 3.2 m | 77% | 1.29 |
+| 0.7 | 277 | 56 | 4.0 m | 54% | 1.32 |
+| 1.0 | 197 | 34 | 5.0 m | 18% | 1.35 |
 
-Real mature temperate stands have roughly 100 to 300 trees per hectare. Tree positions are kept in memory
+"Big crowns merged" counts big trees with another big tree closer than half their two crown radii. The
+crown widths are open-grown sizes, so some of that is what real forest crowns do when they squeeze together.
+0.4.1 spaced trees by the sum of both crowns (113 trees per ha), which was too sparse and too even.
+Tree positions are kept in memory
 for the chunks generated this session, so where new chunks meet chunks generated in an earlier session,
 two trees can still end up close.
 

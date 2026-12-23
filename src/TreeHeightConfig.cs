@@ -90,5 +90,5 @@ public class TreeHeightConfig
     /// crown radii. 1.0: crowns just touch; 0.8 (default): crowns interlock a little, as in a closed real
     /// forest; 0: off, trees are placed as the game does. Only affects new chunks.
     /// </summary>
-    public float CrownSpacing = 0.8f;
+    public float CrownSpacing = 0.55f;
 }
