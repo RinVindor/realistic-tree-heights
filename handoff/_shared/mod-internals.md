@@ -86,6 +86,21 @@ is the why behind the code.
 - `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
   checked with EngineCheck.
 
+## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
+
+- No assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
+  `game:giantsequoia` after every `LoadTreeGenerators`, borrowing the blocks and forest floor of `redwoodpine`
+  or `fir`. They sit in the `game` domain because `/wgen tree` only looks there.
+- Worldgen: a postfix on the internal `WgenTreeSupplier.LoadTrees` appends their `TreeVariant`s to
+  `treeGenProps.TreeGens`. A species with `AddedTrees` 0 is left out of the list, because the game still
+  picks a tree of weight 0 when nothing else fits.
+- `SuitabilitySizeBonus` is 0 on purpose: the game's bonus depends on spawn weight, so with it a rare tree
+  always comes out larger than `MaxSize`. Size 1 is a tree of `TypicalHeight`.
+- They grow whatever `RealisticShapes` says (there is no vanilla shape to go back to).
+- To add another conifer: one entry in `NewTrees.All`, plus `factors.json` (1.0) and `widths.json` (`crown` 1.0,
+  `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Rerunning the
+  calibrators doesn't print these entries, so keep them when pasting their JSON.
+
 ## Spacing (`CrownSpacing`)
 
 - `src/Spacing.cs`. Worldgen trees come from `GenVegetationAndPatches.genTrees` (VSEssentials): about

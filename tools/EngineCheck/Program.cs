@@ -88,6 +88,23 @@ foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenC
     hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
     ownRows.Add($"| {name} (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
 }
+// The species the mod adds (NewTrees), at the sizes its own worldgen entries give.
+foreach (var sp in NewTrees.All)
+{
+    var gen = NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json")));
+    var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>(); var ls = new List<int>();
+    var rnd = new Random(1);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    for (int i = 0; i < n; i++)
+    {
+        var world = FakeWorld.Create();
+        gen.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = NewTreeSize(sp, rnd), skipForestFloor = true }, new NormalRandom(i + 1));
+        var fw = (FakeWorld)(object)world;
+        hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1); ls.Add(fw.LogsAt(101));
+    }
+    hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
+    ownRows.Add($"| {sp.Code.Substring(5)} (added species) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+}
 if (ownRows.Count > 0)
 {
     Console.WriteLine("The mod's own generators (used with RealisticShapes): height median / p90 / max, crown median / p90, trunk blocks at the base median (max), blocks per tree, ms per tree");
@@ -107,7 +124,7 @@ var failures = new List<string>();
     Console.WriteLine();
     Console.WriteLine("| Generator | Blocks per tree | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |");
     Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
-    foreach (var (name, wood, create) in new (string, string, System.Func<ITreeGenerator, TreeGenConfig, ITreeGenerator>)[]
+    foreach (var (name, wood, create) in new List<(string, string, System.Func<ITreeGenerator, TreeGenConfig, ITreeGenerator>)>
     {
         ("englishoak", "oak", null), ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
         ("willow", "willow", null), ("willow", "willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
@@ -127,7 +144,26 @@ var failures = new List<string>();
         if (create != null && (r.LogsLeftTrees > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90))
             failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees} trees keep logs above the stump, limit 0");
     }
+    foreach (var sp in NewTrees.All)
+    {
+        var types = ChopCheck.Blocks(vs, sp.Source == "game:fir" ? "pine" : "redwood");
+        var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
+        ChopCheck.Resolve(c, types);
+        c.treeBlocks.otherLogBlockId = 0; // a resin log fells like a plain one, and isn't among these blocks
+        string label = sp.Code.Substring(5) + " (added species)";
+        var r = ChopCheck.Run(NewTree(sp, c), types, q => NewTreeSize(sp, q), Math.Min(n, 200));
+        Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
+        if (r.LogsLeftTrees > 0 || r.OverLogsLeft > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90)
+            failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees + r.OverLogsLeft} trees keep logs above the stump, limit 0");
+    }
     Console.WriteLine();
+}
+
+// The added species in worldgen: the Harmony postfix's target must exist, and the game's own picker must choose
+// them where their climate is, not where it isn't.
+{
+    if (HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees") == null) failures.Add("WgenTreeSupplier.LoadTrees not found: the added species would never spawn");
+    ClimateCheck.Run(vs, props, failures);
 }
 
 // Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
@@ -204,6 +240,11 @@ foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("sco
 
 foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);
 return failures.Count == 0 ? 0 : 1;
+
+static ConiferGenerator NewTree(NewTrees.Species sp, TreeGenConfig source) =>
+    ConiferGenerator.TryCreate(sp.Form, new TreeGen(source, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), source, 1f);
+
+static float NewTreeSize(NewTrees.Species sp, Random rnd) => sp.Climate.MinSize + (float)rnd.NextDouble() * (sp.Climate.MaxSize - sp.Climate.MinSize);
 
 static TreeGenConfig Load(string file)
 {

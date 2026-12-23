@@ -235,6 +235,27 @@ comparison, the game's oak with heights and widths (0.3.0) was 26 m tall, 15 m c
 | willow (mod generator) | 15 / 21 / 27 | 16 / 24 | 1 (4) | 607 | 0.6 |
 | englishoak (mod generator) | 23 / 35 / 37 | 23 / 33 | 4 (11) | 1194 | 0.9 |
 
+## Added species (0.5.0)
+
+`tools/EngineCheck`, 300 trees (200 for chopping). Vintage Story 1.22.7 and 1.23.0-pre4 give the same numbers.
+
+| Generator | Height median / p90 / max | Crown median / p90 | Trunk at the base median (max) | Blocks per tree | ms per tree | Left after chopping, median / p90 | Over the axe's limit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| sugi | 34 / 47 / 51 | 8 / 12 | 1 (4) | 386 | 0.3 | 0.4 / 1.1 % | 0% |
+| hinoki | 24 / 33 / 36 | 7 / 9 | 1 (1) | 200 | 0.1 | 0.2 / 0.8 % | 0% |
+| momifir | 33 / 46 / 50 | 10 / 15 | 1 (4) | 443 | 0.4 | 0.3 / 0.8 % | 0% |
+| giantsequoia | 68 / 87 / 92 | 20 / 27 | 35 (122) | 1716 | 2.3 | 3.2 / 4.7 % | 30% (leaves only) |
+
+Share of trees the game's own `WgenTreeSupplier` picks in dense forest, 20000 picks per row (1.22.7; before `CrownSpacing`):
+
+| Climate at ground level | sugi | hinoki | momifir | giantsequoia |
+| --- | --- | --- | --- | --- |
+| Warm, very wet lowland (14 C, rain 215) | 47% | 6% | 17% | 0% |
+| Mild, wet hills (12 C, rain 180) | 34% | 20% | 19% | 0% |
+| Cool, moderately wet mountainside (9 C, rain 140) | 0% | 8% | 8% | 2% |
+| Temperate lowland (10 C, rain 120) | 0% | 0% | 1% | 0% |
+| Taiga, dry steppe, tropics | 0% | 0% | 0% | 0% |
+
 ## Chopping (0.4.3)
 
 `tools/EngineCheck`, 200 trees each, Vintage Story 1.23.0-pre4 (1.22.7 gives the same oak numbers; it has no

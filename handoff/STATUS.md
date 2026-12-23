@@ -12,6 +12,7 @@ Updated 2026-12-23. Update this file at the end of every session.
 | 0.2.2 | 2026-12-15 | `RealisticShapes` (on by default): willow reshaped to a short trunk under a domed weeping crown (`src/Shapes.cs`); willow factors hand-set (height 1.5, crown 2.5) |
 | 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 | 0.4.1 | 2026-12-17 | `CrownSpacing` (default 0.8): worldgen trees spaced by crown size (`src/Spacing.cs`). Dense forest goes from about 680 to 115 trees per ha. User noticed real-size crowns merging |
+| 0.5.0 | 2026-12-23 | Four added species: sugi, hinoki, momi fir, giant sequoia (`src/NewTrees.cs`, `src/ConiferGenerator.cs`), in worldgen and `/wgen tree`; `AddedTrees` config. Built on 0.4.3 |
 | 0.4.3 | 2026-12-23 | The mod's oaks and willows fall in one piece when chopped: numbered leaves per tree, no logs hanging from leaves. Chop test in EngineCheck |
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
@@ -25,6 +26,10 @@ Both zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.2.
   next touching heights.
 
 ## Open
+
+- 0.5.0 added species: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and dedicated servers of both versions generated
+  terrain with them without errors. Nobody has looked at them in game yet. They have no wood or seeds of their own (they drop
+  redwood or pine seeds); that would need new blocks and make the mod a required client download, so it's the user's call.
 
 - 0.4.1 spacing: checked with EngineCheck on 1.23.0-pre4 (patch applies, placement simulation). Waiting on the
   user's look at a new world. 1.22.7 has the same `GetRandomGenForClimate` signature but wasn't built against.
