@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-18. Update this file at the end of every session.
+Updated 2026-12-23. Update this file at the end of every session.
 
 ## Versions
 
@@ -13,6 +13,7 @@ Updated 2026-12-18. Update this file at the end of every session.
 | 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 | 0.4.2 | 2026-12-17 | Spacing loosened after the user found 0.4.1 too sparse and even: random tolerance per tree, spaced by the smaller crown, default 0.55 (~340 trees/ha, ~80 big, as in European old growth) |
 | 0.4.1 | 2026-12-17 | `CrownSpacing` (default 0.8): worldgen trees spaced by crown size (`src/Spacing.cs`). Dense forest goes from about 680 to 115 trees per ha. User noticed real-size crowns merging |
+| 0.4.3 | 2026-12-23 | The mod's oaks and willows fall in one piece when chopped: numbered leaves per tree, no logs hanging from leaves. Chop test in EngineCheck |
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
 
@@ -27,6 +28,11 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.4.1. PR
 ## Open
 
 - 0.4.2 spacing: EngineCheck on 1.23.0-pre4 only. Waiting on the user's look at a new world.
+
+- 0.4.3 chopping: checked with the game's own axe code on 1.22.7 and 1.23.0-pre4 (`tools/calibration.md`), not
+  in game. Trees grown by an older version keep their old leaves. About 1 oak in 5 is over the axe's limit of
+  2500 blocks, so part of its crown is left to decay; chopping a typical mod oak takes about 3x a vanilla oak.
+- The mod's own generators still place no vines or moss, which the game's oak (both) and willow (moss) have.
 
 - 0.3.0 willow generator: checked with EngineCheck on 1.23.0-pre4 only (no willow in 1.22.7). Waiting on
   the user's in-game look. Same approach could later cover other species (user's idea: match 3D models).

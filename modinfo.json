@@ -4,7 +4,7 @@
   "name": "Realistic Tree Heights",
   "authors": ["Vindorian"],
   "description": "Grows trees to their real-life height and closer to real trunk and crown widths (1 block = 1 m). Also scales trees added by other mods. Settings in ModConfig/realistictreeheights.json.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "side": "Server",
   "requiredOnClient": false,
   "requiredOnServer": true,

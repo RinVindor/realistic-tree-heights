@@ -244,6 +244,9 @@ two trees can still end up close.
   of the world on high ground; the game simply stops placing blocks there.
 - Wider crowns place more leaves (see the widths tables), which adds to worldgen time. Turn
   `RealisticWidths` off, or lower single `CrownFactors`, if world generation gets too slow.
+- Oaks and willows fall in one piece when you chop them, but the game's axe takes at most about 2500 blocks at a
+  time. The biggest oaks (about 1 in 5) are larger, so some of their leaves stay and decay. Big trees also take
+  longer to chop: about three times as long as in the unmodded game for a typical oak.
 - A tree with more than one trunk column grows through solid blocks in its way instead of stopping, as
   vanilla redwoods already do. Thick trunks can cut into cliffs.
 - Vanilla also spawns small oaks and kapoks from its shrub list. They use the same generators, so they
@@ -278,7 +281,8 @@ drop it in `VintagestoryData/Mods`.
   widths in the file, reports trunk widths, and prints the JSON for `widths.json`.
 - `gen_defaults.py <treegen dir> tools/factors.json src/Defaults.cs tools/widths.json`: writes the built-in defaults.
 - `EngineCheck/`: grows every vanilla tree with the game's real `TreeGen` code in an empty in-memory world,
-  before and after the mod's scaling, and prints the heights, then crown and trunk widths. Takes seconds. Run
+  before and after the mod's scaling, and prints the heights, then crown and trunk widths. It also chops the
+  mod's own trees with the game's axe code and fails if part of a tree stays standing. Takes seconds. Run
   `dotnet run -c Release -p:VintageStoryPath=<game folder> -- <game folder> [samples]`
-  (needs `Lib/protobuf-net.dll` from the game too).
+  (needs `Lib/protobuf-net.dll` and `Mods/VSSurvivalMod.dll` from the game too).
 - `patch.py`: applies another mod's JSON patches to copies of vanilla files, to simulate them.

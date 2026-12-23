@@ -25,6 +25,8 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
 3. **Build:** `dotnet build -c Release -p:VintageStoryPath=<vs>`. Fix warnings you introduced.
 4. **Verify with the real engine:**
    `cd tools/EngineCheck && dotnet run -c Release -p:VintageStoryPath=<vs> -- <vs> 300` (about 8 s).
+   It exits with an error if
+   chopping one of the mod's own trees (oak, willow) leaves part of it standing.
    Compare with `tools/calibration.md`. If the numbers changed on purpose, paste the new tables into
    `tools/calibration.md` and update the README tables that quote them. Watch for runaway trunks:
    any max height in the hundreds or thousands means a `widthlossCurve` trunk escaped (see internals).

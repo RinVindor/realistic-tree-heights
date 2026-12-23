@@ -68,6 +68,14 @@ is the why behind the code.
   dome whose reach varies with direction; leaves, branchy leaves and logs from the englishoak config
   (works on 1.22.7 and 1.23). The TreeGen shape below is the
   fallback if the willow can't be read.
+- **Chopping.** `ItemAxe.FindTree` goes from the cut through touching blocks of the same
+  `treeFellingGroupCode`, never from leaves back to branchy leaves or from either back to logs, takes at most
+  about 2500 blocks, and only goes sideways twice as far as it is above the cut. It finds leaves by a number:
+  the game gives each tree one of seven (`leaves-grown1-oak` to `leaves-grown7-oak`). Leaves without a number
+  (`leaves-grown-oak`, what `treeBlocks.leavesBlockId` holds) stay in the air. So `OwnTreeGenerator` picks a
+  number per tree and `JoinToTrunk` turns logs not joined to the trunk by logs into branchy leaves, and
+  branchy leaves not joined to a log into plain ones. Oak limbs also stay above the axe's sideways limit.
+  A new generator gets this from the base class; add it to the chop test in EngineCheck.
 - Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
   `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
   taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,
