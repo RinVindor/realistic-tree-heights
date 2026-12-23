@@ -16,17 +16,17 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
 1. **Branch** from `origin/main` (or the branch your task names).
 2. **Make the change.**
    - Code: edit `src/*.cs`.
-   - Heights: change a target in `TARGETS` in `tools/calibrate.py`, then run
-     `python3 tools/calibrate.py <vs>/assets/survival/worldgen/treegen <vs>/assets/survival/worldgen/treengenproperties.json 300`
-     and copy its JSON into `tools/factors.json`. Hand-set entries are listed in the README.
-   - Widths: same with `tools/calibrate_widths.py`, into `tools/widths.json`.
-   - After either: `python3 tools/gen_defaults.py <vs>/assets/survival/worldgen/treegen tools/factors.json src/Defaults.cs tools/widths.json`.
+   - Heights and crowns: change a target in `tools/targets.json`, then run EngineCheck (step 4) with
+     `calibrate <other game folder>` after the sample count, for example `-- <1.23> 200 calibrate <1.22.7>` (about
+     2 minutes). It rewrites `tools/sizes.json`, `tools/factors.json` and `tools/widths.json`, and keeps entries
+     without a target. Copy the oak's and willow's crown medians into `crownWidth` by hand.
+   - Then: `python3 tools/gen_defaults.py <vs>/assets/survival/worldgen/treegen tools/factors.json src/Defaults.cs tools/widths.json`.
      Never edit `src/Defaults.cs` by hand.
 3. **Build:** `dotnet build -c Release -p:VintageStoryPath=<vs>`. Fix warnings you introduced.
 4. **Verify with the real engine:**
-   `cd tools/EngineCheck && dotnet run -c Release -p:VintageStoryPath=<vs> -- <vs> 300` (about 8 s).
-   It exits with an error if
-   chopping one of the mod's own trees (oak, willow) leaves part of it standing.
+   `cd tools/EngineCheck && dotnet run -c Release -p:VintageStoryPath=<vs> -- <vs> 300` (about 30 s).
+   It exits with an error if a median height is off its target, a crown doesn't match the one spacing uses, the
+   game's tree sizes have changed, or chopping one of the mod's own trees leaves part of it standing.
    Compare with `tools/calibration.md`. If the numbers changed on purpose, paste the new tables into
    `tools/calibration.md` and update the README tables that quote them. Watch for runaway trunks:
    any max height in the hundreds or thousands means a `widthlossCurve` trunk escaped (see internals).

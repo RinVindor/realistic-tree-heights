@@ -56,7 +56,7 @@ can't build it. Things that are easy to get wrong here, worth checking first:
 - Changed defaults without a matching `SupersededDefaults` row never reach existing installs.
 - Worldgen cost: blocks per tree and per-tree time, since big trees slow world generation.
 - Trees are judged against real species (heights, crown widths, forest density); the sources and targets
-  are in the README and `tools/calibrate*.py`.
+  are in the README and `tools/targets.json`.
 
 Report findings as an issue or a PR comment rather than pushing to `main`.
 
@@ -66,7 +66,7 @@ Report findings as an issue or a PR comment rather than pushing to `main`.
 - Never use the old 1.23.0-pre3 install. Check against 1.22.7 and 1.23.0-pre4.
 - Never commit game DLLs or game assets.
 - When you change a default in `Generators`, `CrownFactors` or `TrunkDiameters`, add the old value to
-  `SupersededDefaults`.
+  `SupersededDefaults` and raise `CurrentConfigVersion`.
 - You can add files to the user's `VintagestoryData/Mods` folder but not delete them. Ask the user to
   remove old zips.
 - Work on a branch and deliver through a pull request.

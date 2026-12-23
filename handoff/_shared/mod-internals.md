@@ -83,8 +83,7 @@ is the why behind the code.
   1.1), and grows the hanging branches (branches[1], `gravityDrag` 2) from 30% out each limb, wider towards
   the tip (`branchWidthMultiplierEvolve` linear 3 from 0.3), at 1.3x vanilla length whatever the crown
   factor.
-- `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
-  checked with EngineCheck.
+- `tools/sim.py` doesn't model shapes. EngineCheck does, so the willow's fallback factors are calibrated like the rest.
 
 ## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
 
@@ -98,8 +97,8 @@ is the why behind the code.
   always comes out larger than `MaxSize`. Size 1 is a tree of `TypicalHeight`.
 - They grow whatever `RealisticShapes` says (there is no vanilla shape to go back to).
 - To add another conifer: one entry in `NewTrees.All`, plus `factors.json` (1.0) and `widths.json` (`crown` 1.0,
-  `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Rerunning the
-  calibrators doesn't print these entries, so keep them when pasting their JSON.
+  `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Calibrating
+  leaves these entries alone.
 
 ## Spacing (`CrownSpacing`)
 
@@ -126,16 +125,21 @@ is the why behind the code.
 The config file stores every default it was first written with (`Generators`, `CrownFactors`,
 `TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,
 add the old value to `SupersededDefaults` in `RealisticTreeHeightsModSystem.cs`: on load, a config value
-still equal to the old default is updated, and a value the player chose is kept. (0.2.2 shipped the willow
+still equal to the old default is updated, and a value the player chose is kept. This runs once per file
+(`ConfigVersion`), so raise `CurrentConfigVersion` too. (0.2.2 shipped the willow
 shape without this at first, and the user's world kept the old willow factors.)
 
 ## Data flow for the defaults
 
 ```
-calibrate.py  -> tools/factors.json --+
-                                      +--> gen_defaults.py --> src/Defaults.cs (generated, don't edit)
-calibrate_widths.py -> tools/widths.json -+
+targets.json --+
+               +--> EngineCheck calibrate --> sizes.json, factors.json, widths.json --> gen_defaults.py --> src/Defaults.cs
+game files   --+                                                                        (generated, don't edit)
 ```
 
-`tools/sim.py` is a Python port of `TreeGen.growBranch` used by the calibrators. `tools/EngineCheck`
+**Tree sizes.** Worldgen's size roll is MinSize to MaxSize plus a bonus of `SuitabilitySizeBonus` x (0.7 - suitability x
+weight / 100) / 0.7 (`WgenTreeSupplier.GetRandomGenForClimate`), so rare trees nearly always get the full bonus.
+`tools/sizes.json` holds the sizes that code gives, averaged over 1.22.7 and 1.23. Never assume a size formula in a tool: draw from it.
+
+`tools/sim.py` is a Python port of `TreeGen.growBranch` for quick experiments. `tools/EngineCheck`
 runs the real game code and is the source of truth when the two disagree.

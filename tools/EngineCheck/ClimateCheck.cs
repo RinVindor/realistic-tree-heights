@@ -17,17 +17,16 @@ using Vintagestory.ServerMods.NoObf;
 /// </summary>
 public static class ClimateCheck
 {
-    private const int SeaLevel = 110, WorldHeight = 256, Picks = 20000;
+    public const int SeaLevel = 110, WorldHeight = 256;
+    private const int Picks = 20000;
 
-    public static void Run(string vs, JObject props, List<string> failures)
+    /// <summary>The game's tree picker with these variants in its list, and the (empty) generators it answers with.</summary>
+    public static (WgenTreeSupplier supplier, Vintagestory.API.Datastructures.OrderedDictionary<AssetLocation, ITreeGenerator> registry) Supplier(TreeVariant[] all)
     {
         TerraGenConfig.seaLevel = SeaLevel;
         var registry = new Vintagestory.API.Datastructures.OrderedDictionary<AssetLocation, ITreeGenerator>();
         var api = Stub.Of<ICoreServerAPI>(m => m == "get_World" ? Stub.Of<IServerWorldAccessor>(w => w == "get_TreeGenerators" ? registry : null)
             : m == "get_WorldManager" ? Stub.Of<IWorldManagerAPI>(w => w == "get_MapSizeY" ? WorldHeight : null) : null);
-
-        var game = props["treegens"].Select(t => t.ToObject<TreeVariant>()).ToList();
-        var all = game.Concat(NewTrees.Variants(_ => 1f)).ToArray();
         foreach (var t in all) registry[t.Generator] = Stub.Of<ITreeGenerator>(_ => null);
 
         var supplier = (WgenTreeSupplier)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WgenTreeSupplier));
@@ -39,6 +38,14 @@ public static class ClimateCheck
         Set(supplier, "treeGenProps", new TreeGenProperties { TreeGens = all, vinesMinRain = 0.5f, vinesMinTemp = 15 });
         Set(supplier, "worldheight", (float)WorldHeight);
         Set(supplier, "distances", new Dictionary<TreeVariant, float>());
+        return (supplier, registry);
+    }
+
+    public static void Run(string vs, JObject props, List<string> failures)
+    {
+        var game = props["treegens"].Select(t => t.ToObject<TreeVariant>()).ToList();
+        var all = game.Concat(NewTrees.Variants(_ => 1f)).ToArray();
+        var (supplier, registry) = Supplier(all);
 
         Console.WriteLine($"The added species in worldgen: share of the trees the game's own code picks in dense forest ({Picks} picks per row; world 256 high, sea level 110).");
         Console.WriteLine();

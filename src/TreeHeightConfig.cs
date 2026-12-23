@@ -7,6 +7,12 @@ namespace RealisticTreeHeights;
 /// </summary>
 public class TreeHeightConfig
 {
+    /// <summary>
+    /// Which version of the defaults this file was last updated to. Kept by the mod; no need to change it. Files
+    /// from before 0.6.0 don't have it and read as 0.
+    /// </summary>
+    public int ConfigVersion = 0;
+
     /// <summary>Turn the whole mod off without uninstalling it.</summary>
     public bool Enabled = true;
 

@@ -1,0 +1,22 @@
+{
+  "height": {
+    "silverbirch": 20, "riverbirch": 20, "himalayanbirch": 17.5,
+    "englishoak": 25, "oldenglishoak": 30, "walnut": 25,
+    "sugarmaple": 25, "norwaymaple": 25, "crimsonkingmaple": 13.5,
+    "japanesemaple": 8, "mountainmaple": 5.5,
+    "scotspine": 30, "fir": 40, "mountainpine": 11.5, "bristleconepine": 10,
+    "larch": 35, "deepforestlarch": 35, "redwoodpine": 75,
+    "greenspirecypress": 25, "baldcypress": 30, "baldcypressswamp": 30,
+    "acacia": 12, "pricklymoses": 3.5, "truemulga": 10,
+    "purpleheart": 40, "ebony": 20,
+    "kapok": 50, "vineykapok": 25, "largekapok": 65, "largekapok2": 65, "oldkapok": 60,
+    "deadkapok": 30, "willow": 12.5
+  },
+  "crown": {
+    "silverbirch": 10, "riverbirch": 14, "englishoak": 16, "walnut": 15,
+    "sugarmaple": 13, "norwaymaple": 12, "crimsonkingmaple": 10,
+    "scotspine": 8, "purpleheart": 16, "ebony": 10,
+    "kapok": 20, "willow": 16
+  },
+  "sameHeightFactor": { "deadacacia": "acacia" }
+}

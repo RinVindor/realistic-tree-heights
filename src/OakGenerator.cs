@@ -27,8 +27,8 @@ public class OakGenerator : OwnTreeGenerator
 {
     /// <summary>Height in blocks of a tree at the median worldgen size.</summary>
     public const float TypicalHeight = 24f;
-    /// <summary>Median of size x sizeMultiplier + sizeVar for englishoak in worldgen.</summary>
-    private const float TypicalSize = 0.96f;
+    /// <summary>Median of size x sizeMultiplier for englishoak in worldgen.</summary>
+    private static readonly float TypicalSize = Defaults.TypicalSizes["game:englishoak"] * Defaults.Vanilla["game:englishoak"].SizeMultiplier;
 
     /// <summary>Null if the game's oak can't be read (another mod's generator, or a renamed field).</summary>
     public static OakGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f)

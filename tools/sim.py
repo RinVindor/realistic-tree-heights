@@ -1,4 +1,4 @@
-import json5, math, random, sys, glob, os, statistics
+import json, json5, math, random, sys, glob, os, statistics
 TRANS=['identical','linear','linearnullify','linearreduce','linearincrease','quadratic','inverselinear','root','sinus','clampedpositivesinus','cosinus','smoothstep']
 def lc(d):
     if isinstance(d,dict): return {k.lower():lc(v) for k,v in d.items()}
@@ -221,6 +221,8 @@ def main():
     TG=sys.argv[1]; PROPS=sys.argv[2]
     N=int(os.environ.get("N","600")); ONLY=os.environ.get("ONLY","").split(",") if os.environ.get("ONLY") else None
     props=lc(json5.load(open(PROPS)))
+    # The sizes worldgen gives, as percentiles (written by tools/EngineCheck calibrate).
+    SIZES=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'sizes.json')))
     r=random.Random(1)
     rows=[]
     for kind in ('treegens','shrubgens'):
@@ -230,8 +232,9 @@ def main():
         cfg=load(p)
         mn,mx,bon=v.get('minsize',0.2),v.get('maxsize',1.0),v.get('suitabilitysizebonus',0.5)
         hs=[];ls=[];ws=[]
+        q=SIZES.pop(g,None) or [mn+(mx-mn)*k/100+bon/2 for k in range(101)] # only a tree's first entry was measured
         for i in range(N):
-            size=mn+r.random()*(mx-mn)+bon*r.random()**2
+            k=r.random()*100; size=q[int(k)]+(q[int(k)+1]-q[int(k)])*(k%1)
             h,lt,w=grow(cfg,size,r); hs.append(h); ls.append(lt); ws.append(w)
         hmax=max(grow(cfg,mx+bon,r)[0] for _ in range(max(10,N//6)))
         hs.sort()
