@@ -98,6 +98,38 @@ if (ownRows.Count > 0)
     Console.WriteLine();
 }
 
+// Chopping: the axe must take down the mod's own trees whole. It finds a tree's leaves by the leaf number the
+// game gives each tree, so a generator that places other leaves leaves its crown hanging in the air.
+var failures = new List<string>();
+{
+    const double maxLeftMedian = 5, maxLeftP90 = 10; // percent of a tree's blocks; the axe never reaches a willow's lowest curtain ends
+    Console.WriteLine("Chopping, with the game's own axe code: blocks left standing after the trunk is cut, % of the tree (trees within the axe's limit of 2500 blocks).");
+    Console.WriteLine();
+    Console.WriteLine("| Generator | Blocks per tree | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (var (name, wood, create) in new (string, string, System.Func<ITreeGenerator, TreeGenConfig, ITreeGenerator>)[]
+    {
+        ("englishoak", "oak", null), ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+        ("willow", "willow", null), ("willow", "willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+    })
+    {
+        string file = Path.Combine(wg, "treegen", name + ".json");
+        if (!File.Exists(file)) continue;
+        var types = ChopCheck.Blocks(vs, wood);
+        var c = Load(file);
+        ChopCheck.Resolve(c, types);
+        var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+        ITreeGenerator gen = new TreeGen(c, 0, ffs);
+        if (create != null) gen = create(gen, c);
+        string label = name + (create != null ? " (mod generator)" : " (game, unscaled)");
+        var r = ChopCheck.Run(gen, types, q => 0.2f + (float)q.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(q.NextDouble(), 2), Math.Min(n, 200));
+        Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
+        if (create != null && (r.LogsLeftTrees > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90))
+            failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees} trees keep logs above the stump, limit 0");
+    }
+    Console.WriteLine();
+}
+
 // Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
 // dense temperate forest laid out the way the game does it (random spots per 32x32 chunk) should thin out
 // to real stand densities with few crowns overlapping.
@@ -169,6 +201,9 @@ foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("sco
     var s = Measure(c, name, mn, mx, bon, n);
     Console.WriteLine($"| {name} (other mod: sizeMultiplier {sizeMul}, widthloss {loss}) | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
 }
+
+foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);
+return failures.Count == 0 ? 0 : 1;
 
 static TreeGenConfig Load(string file)
 {

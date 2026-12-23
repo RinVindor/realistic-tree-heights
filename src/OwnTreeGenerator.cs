@@ -29,6 +29,8 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     /// <summary>Crown width relative to the mod's default for this tree (from the config's crown factor).</summary>
     protected readonly float crownScale;
     protected readonly int logId, leavesId, branchyId;
+    // The seven numbered variants of the leaves and branchy leaves (see NumberedLeaves), looked up on the first tree.
+    private (int leaves, int branchy)[] numbered;
 
     private static readonly FieldInfo forestFloorField = AccessTools.Field(typeof(TreeGen), "forestFloor");
     private static readonly MethodInfo clearOutline = AccessTools.Method(typeof(ForestFloorSystem), "ClearOutline");
@@ -52,15 +54,67 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     /// <summary>Block offsets from the base (y 0 = first block above the ground) and their kind.</summary>
     internal abstract Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand);
 
-    /// <summary>The block id for each placed block. Override to vary leaves by position.</summary>
-    protected virtual System.Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
-        => (_, kind) => kind == Log ? logId : kind == Branchy ? branchyId : leavesId;
+    /// <summary>
+    /// Makes the tree fell in one piece. The axe goes from block to touching block (diagonals count), and never from
+    /// leaves back to branchy leaves or from either back to logs. So a log that isn't joined to the trunk by logs
+    /// becomes branchy leaves, and branchy leaves not joined to a log by branchy leaves become plain leaves.
+    /// </summary>
+    internal static void JoinToTrunk(Dictionary<(int x, int y, int z), int> blocks)
+    {
+        var joined = new HashSet<(int x, int y, int z)>();
+        foreach (var kv in blocks) if (kv.Value == Log && kv.Key.y == 0) joined.Add(kv.Key);
+        foreach (int kind in new[] { Log, Branchy })
+        {
+            var queue = new Queue<(int x, int y, int z)>(joined);
+            while (queue.Count > 0)
+            {
+                var (x, y, z) = queue.Dequeue();
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                        for (int dz = -1; dz <= 1; dz++)
+                        {
+                            var k = (x + dx, y + dy, z + dz);
+                            if (blocks.TryGetValue(k, out int found) && found == kind && joined.Add(k)) queue.Enqueue(k);
+                        }
+            }
+            var loose = new List<(int x, int y, int z)>();
+            foreach (var kv in blocks) if (kv.Value == kind && !joined.Contains(kv.Key)) loose.Add(kv.Key);
+            foreach (var k in loose) blocks[k] = kind == Log ? Branchy : Leaf;
+        }
+    }
+
+    /// <summary>
+    /// The game has seven numbered copies of each grown leaf block ("leaves-grown1-oak" to "leaves-grown7-oak") and
+    /// gives each tree one number. The axe fells the leaves with the number it meets most on the logs, and leaves
+    /// neighbouring trees alone. Leaves without a number ("leaves-grown-oak") it can't follow: they stay in the air.
+    /// Blocks without numbered copies (another mod's leaves) are used as they are.
+    /// </summary>
+    private (int leaves, int branchy)[] NumberedLeaves(IBlockAccessor ba)
+    {
+        var found = new List<(int, int)>();
+        for (int i = 1; i <= 7; i++)
+        {
+            int leaves = Numbered(ba, leavesId, i), branchy = Numbered(ba, branchyId, i);
+            if (leaves <= 0 || branchy <= 0) break;
+            found.Add((leaves, branchy));
+        }
+        return found.Count > 0 ? found.ToArray() : new[] { (leavesId, branchyId) };
+    }
+
+    private static int Numbered(IBlockAccessor ba, int id, int number)
+    {
+        var code = ba.GetBlock(id)?.Code;
+        if (code == null || code.SecondCodePart() != "grown") return 0;
+        return ba.GetBlock(new AssetLocation(code.Domain, code.FirstCodePart() + "-grown" + number + "-" + code.CodePartsAfterSecond()))?.Id ?? 0;
+    }
 
     public void GrowTree(IBlockAccessor ba, BlockPos pos, TreeGenParams treeGenParams, IRandom rand)
     {
         float size = treeGenParams.size * config.sizeMultiplier + config.sizeVar.nextFloat(1f, rand);
         var blocks = Shape(size, rand);
-        var ids = BlockIds(blocks);
+        JoinToTrunk(blocks);
+        numbered ??= NumberedLeaves(ba);
+        var (leaves, branchy) = numbered[rand.NextInt(numbered.Length)];
 
         bool floor = forestFloor != null && !treeGenParams.skipForestFloor && clearOutline != null && getOutline != null && createForestFloor != null;
         short[] outline = null;
@@ -77,7 +131,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
             p.Set(pos.X + x, pos.Y + 1 + y, pos.Z + z);
             if (p.Y <= 0 || p.Y >= ba.MapSizeY) continue;
             if (!CanPlace(ba, p, kv.Value == Log)) continue;
-            ba.SetBlock(ids(kv.Key, kv.Value), p);
+            ba.SetBlock(kv.Value == Log ? logId : kv.Value == Branchy ? branchy : leaves, p);
             if (outline != null) MarkOutline(outline, x, z);
         }
 

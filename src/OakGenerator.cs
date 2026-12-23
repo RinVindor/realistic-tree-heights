@@ -103,6 +103,9 @@ public class OakGenerator : OwnTreeGenerator
                 double pull = 0.12 + 0.5 * (1 - Math.Min(1, left / dist0)); // steer harder near the end
                 d = new Vec3d(d.X * (1 - pull) + to.X * pull, d.Y * (1 - pull) + to.Y * pull, d.Z * (1 - pull) + to.Z * pull).Add(Jitter(wander)).Normalize();
                 var q = p.AddCopy(d.X, d.Y, d.Z);
+                // The axe only follows a tree outwards twice as far as it is above the cut, so limbs stay above that line.
+                double reach = Math.Sqrt((q.X - T.X) * (q.X - T.X) + (q.Z - T.Z) * (q.Z - T.Z));
+                q.Y = Math.Max(q.Y, Math.Min(reach / 2 + 2.5, p.Y + 1));
                 double done = 1 - Math.Min(1, left / dist0);
                 v.Line(p, q, done < logShare ? Log : Branchy);
                 p = q;

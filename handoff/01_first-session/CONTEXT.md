@@ -27,6 +27,8 @@ Run this once per new session or machine, until `dotnet build` works. Skip it if
    Lib/0Harmony.dll
    Lib/Newtonsoft.Json.dll
    Lib/protobuf-net.dll          (EngineCheck only)
+   Mods/VSSurvivalMod.dll        (EngineCheck only: the axe code for the chop test)
+   assets/survival/blocktypes/   (EngineCheck only: log.json and the leaves files, for the chop test)
    assets/survival/worldgen/     (EngineCheck and the Python tools read treegen files here)
    ```
    - On the user's Windows PC the build finds them itself (see `environment.md` for the folder).

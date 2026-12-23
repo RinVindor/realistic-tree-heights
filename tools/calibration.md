@@ -235,6 +235,22 @@ comparison, the game's oak with heights and widths (0.3.0) was 26 m tall, 15 m c
 | willow (mod generator) | 15 / 21 / 27 | 16 / 24 | 1 (4) | 607 | 0.6 |
 | englishoak (mod generator) | 23 / 35 / 37 | 23 / 33 | 4 (11) | 1194 | 0.9 |
 
+## Chopping (0.4.3)
+
+`tools/EngineCheck`, 200 trees each, Vintage Story 1.23.0-pre4 (1.22.7 gives the same oak numbers; it has no
+willow). Trees are cut at the lowest or second block with the game's own `ItemAxe.FindTree`. "Left" is the
+share of the tree's blocks still standing, for trees within the axe's limit of 2500 blocks.
+
+| Generator | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |
+| --- | --- | --- | --- | --- |
+| englishoak (game, unscaled) | 0.1 / 5.0 | 0% | 0% | 12 |
+| englishoak (mod generator) | 0.4 / 0.8 | 0% | 19% (36%) | 34 |
+| willow (game, unscaled) | 29.4 / 61.1 | 2% | 0% | 8 |
+| willow (mod generator) | 4.8 / 8.3 | 0% | 3% (20%) | 25 |
+
+Before 0.4.3, cut at the lowest block, the mod's oak left 78.6 / 91.9 and its willow 92.3 / 94.8.
+What the willow still leaves is the lowest ends of its curtains, outside the axe's reach.
+
 ## Spacing
 
 `tools/EngineCheck` on Vintage Story 1.23.0-pre4 files: a dense temperate forest (englishoak, walnut,

@@ -45,20 +45,7 @@ public class WillowGenerator : OwnTreeGenerator
     public WillowGenerator(TreeGenConfig config, ForestFloorSystem forestFloor, float heightScale, float crownScale, int logId, int leavesId, int topLeavesId)
         : base(config, forestFloor, heightScale, crownScale, logId, leavesId, topLeavesId) { }
 
-    // The highest leaf of each column gets the branchy "top" leaves, as the game's willow does.
-    protected override System.Func<(int x, int y, int z), int, int> BlockIds(Dictionary<(int x, int y, int z), int> blocks)
-    {
-        var top = new Dictionary<(int, int), int>();
-        foreach (var kv in blocks)
-        {
-            if (kv.Value != Leaf) continue;
-            var col = (kv.Key.x, kv.Key.z);
-            if (!top.TryGetValue(col, out int y) || kv.Key.y > y) top[col] = kv.Key.y;
-        }
-        return (k, kind) => kind == Log ? logId : top[(k.x, k.z)] == k.y ? branchyId : leavesId;
-    }
-
-    /// <summary>Block offsets from the base (y 0 = first block above the ground) and Log or Leaf.</summary>
+    /// <summary>Block offsets from the base (y 0 = first block above the ground) and their kind.</summary>
     internal override Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand)
     {
         float U(float a, float b) => a + (b - a) * rand.NextFloat();
@@ -103,7 +90,7 @@ public class WillowGenerator : OwnTreeGenerator
             {
                 double t = (double)j / k, u = 1 - t;
                 var q = new Vec3d(u * u * T.X + 2 * u * t * C.X + t * t * A.X, u * u * T.Y + 2 * u * t * C.Y + t * t * A.Y, u * u * T.Z + 2 * u * t * C.Z + t * t * A.Z);
-                Line(prev, q, t < logShare ? Log : Leaf);
+                Line(prev, q, t < logShare ? Log : Branchy);
                 prev = q;
                 limbPts.Add(q);
             }
@@ -112,7 +99,7 @@ public class WillowGenerator : OwnTreeGenerator
             {
                 double nx = prev.X + dx, nz = prev.Z + dz;
                 var q = new Vec3d(nx, Surface(Math.Sqrt((nx - T.X) * (nx - T.X) + (nz - T.Z) * (nz - T.Z))) - 2.2, nz);
-                Line(prev, q, Leaf);
+                Line(prev, q, Branchy);
                 prev = q;
                 limbPts.Add(q);
             }
@@ -130,7 +117,7 @@ public class WillowGenerator : OwnTreeGenerator
             {
                 Vec3d near = null; double best = double.MaxValue;
                 foreach (var q in limbPts) { double d = q.SquareDistanceTo(p); if (d < best) { best = d; near = q; } }
-                if (near != null && best < 16) Line(near, p, Leaf);
+                if (near != null && best < 16) Line(near, p, Branchy);
             }
             if (r > R * 0.3 && rand.NextFloat() < 0.35f) hang.Add((p, r / R));
         }
@@ -140,6 +127,13 @@ public class WillowGenerator : OwnTreeGenerator
             int len = (int)((p.Y - clear) * U(0.35f, 1f));
             for (int j = 1; j <= len; j++) Put(p.X, p.Y - j, p.Z, Leaf);
         }
+
+        // The highest leaf of each column gets the branchy "top" leaves, as the game's willow does.
+        var top = new Dictionary<(int, int), int>();
+        foreach (var k in v.Blocks.Keys)
+            if (!top.TryGetValue((k.x, k.z), out int y) || k.y > y) top[(k.x, k.z)] = k.y;
+        foreach (var ((x, z), y) in top)
+            if (v.Blocks[(x, y, z)] == Leaf) v.Blocks[(x, y, z)] = Branchy;
 
         return v.Blocks;
     }
