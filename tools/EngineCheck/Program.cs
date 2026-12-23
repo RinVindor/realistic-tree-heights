@@ -132,7 +132,8 @@ var failures = new List<string>();
 
 // Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
 // dense temperate forest laid out the way the game does it (random spots per 32x32 chunk) should thin out
-// to real stand densities with few crowns overlapping.
+// to old-growth densities: about 340 trees per ha in all, about 75 big ones (European old-growth medians,
+// Burrascano et al. 2013), with crowns still overlapping irregularly.
 {
     var h = new HarmonyLib.Harmony("realistictreeheights.enginecheck");
     h.Patch(HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), nameof(WgenTreeSupplier.GetRandomGenForClimate)),
@@ -141,11 +142,11 @@ var failures = new List<string>();
     Console.WriteLine("Spacing: Harmony postfix on WgenTreeSupplier.GetRandomGenForClimate applies.");
     Console.WriteLine();
     var mix = new[] { "englishoak", "walnut", "silverbirch", "sugarmaple", "norwaymaple", "scotspine", "riverbirch", "larch", "fir" };
-    Console.WriteLine("Dense temperate forest, 16x16 chunks, 70 +- 40 spots per chunk, all kept (forest map at 255). Overlap = share of trees whose crown reaches into a neighbour's (trunks closer than the sum of the radii); deep = closer than half of it.");
+    Console.WriteLine("Dense temperate forest, 16x16 chunks, 70 +- 40 spots per chunk, all kept (forest map at 255). Big = crown at least 12 blocks wide. Big crowns merged = share of big trees with another big tree closer than half the sum of their radii. Clark-Evans: 1 random, below 1 clumped, above 1 evenly spaced.");
     Console.WriteLine();
-    Console.WriteLine("| CrownSpacing | Trees per ha | Median distance to nearest tree | Overlap | Deep overlap |");
-    Console.WriteLine("| --- | --- | --- | --- | --- |");
-    foreach (float sp in new[] { 0f, 0.6f, 0.8f, 1f })
+    Console.WriteLine("| CrownSpacing | Trees per ha | Big trees per ha | Median distance to nearest tree | Big crowns merged | Clark-Evans |");
+    Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
+    foreach (float sp in new[] { 0f, 0.4f, 0.55f, 0.7f, 1f })
     {
         Spacing.Init(null, sp, _ => 1f);
         var rnd = new Random(7);
@@ -162,28 +163,29 @@ var failures = new List<string>();
                     string gen = "game:" + mix[rnd.Next(mix.Length)];
                     float size = 0.2f + (float)rnd.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(rnd.NextDouble(), 2);
                     float r = Spacing.Radius(gen, size);
-                    if (Spacing.TryReserve(x, z, r)) placed.Add((x, z, r));
+                    if (Spacing.TryReserve(x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
                 }
             }
         // Leave out a 2-chunk border, where neighbours are missing.
         var inner = placed.Where(t => t.x >= 64 && t.x < (chunks - 2) * 32 && t.z >= 64 && t.z < (chunks - 2) * 32).ToList();
-        var nn = new List<double>(); int over = 0, deep = 0;
+        var nn = new List<double>(); int big = 0, merged = 0;
         foreach (var a in inner)
         {
-            double best = double.MaxValue; bool o = false, d = false;
+            double best = double.MaxValue; bool m = false;
             foreach (var b in placed)
             {
                 if (a == b) continue;
                 double dist = Math.Sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
                 if (dist < best) best = dist;
-                if (dist < a.r + b.r) o = true;
-                if (dist < 0.5 * (a.r + b.r)) d = true;
+                if (a.r >= 6 && b.r >= 6 && dist < 0.5 * (a.r + b.r)) m = true;
             }
-            nn.Add(best); if (o) over++; if (d) deep++;
+            nn.Add(best);
+            if (a.r >= 6) { big++; if (m) merged++; }
         }
         nn.Sort();
         double ha = (chunks - 4) * 32.0 * (chunks - 4) * 32.0 / 10000.0;
-        Console.WriteLine($"| {(sp == 0 ? "0 (game)" : sp.ToString("0.0"))} | {inner.Count / ha:0} | {nn[nn.Count / 2]:0.0} m | {100.0 * over / inner.Count:0}% | {100.0 * deep / inner.Count:0}% |");
+        double ce = nn.Average() / (0.5 / Math.Sqrt(inner.Count / ha / 10000.0));
+        Console.WriteLine($"| {(sp == 0 ? "0 (game)" : sp.ToString("0.0#"))} | {inner.Count / ha:0} | {big / ha:0} | {nn[nn.Count / 2]:0.0} m | {100.0 * merged / Math.Max(1, big):0}% | {ce:0.00} |");
     }
     Spacing.Clear();
     Console.WriteLine();

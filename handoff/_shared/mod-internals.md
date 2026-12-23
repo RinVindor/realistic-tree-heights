@@ -95,6 +95,10 @@ is the why behind the code.
   When `gens` is `treeGenProps.TreeGens` (not shrubs) it wraps the returned instance's `treeGen` in a
   `SpacedTree`, which grows the tree only if `TryReserve` finds room. `sapi.World.TreeGenerators` is
   untouched, so saplings and `/wgen tree` work as before, and the mod's own generators (willow, oak) are spaced too.
+- Rule (0.4.2): skip if distance < `CrownSpacing` x (0.5 + 0.5u) x 2 x min(r_new, r_old), u random per new
+  tree from the worldgen random. 0.4.1 used `CrownSpacing` x (r_new + r_old) at 0.8: user found it too sparse
+  and too even. Default 0.55 matches European old-growth medians (~340 trees/ha, ~75 large); a config still at
+  0.8 is reset to the new default on load.
 - Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
   `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
   generators: 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
