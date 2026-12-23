@@ -237,14 +237,15 @@ comparison, the game's oak with heights and widths (0.3.0) was 26 m tall, 15 m c
 
 ## Spacing
 
-`tools/EngineCheck` on Vintage Story 1.23.0-pre4 files: a dense temperate forest (englishoak, walnut,
+`tools/EngineCheck` on Vintage Story 1.23.0-pre4 files, 0.4.2 rule: a dense temperate forest (englishoak, walnut,
 silverbirch, sugarmaple, norwaymaple, scotspine, riverbirch, larch, fir), 16x16 chunks, 70 +- 40 spots per
-chunk, all kept, measured away from the edges. Overlap = trunks closer than the sum of the crown radii; deep =
-closer than half of it.
+chunk, all kept, measured away from the edges. Big = crown at least 12 blocks wide; merged = another big tree
+closer than half the sum of their radii. Target: European old-growth medians, ~340 trees/ha and ~75 large.
 
-| CrownSpacing | Trees per ha | Median distance to nearest tree | Overlap | Deep overlap |
-| --- | --- | --- | --- | --- |
-| 0 (game) | 685 | 2.0 m | 100% | 99% |
-| 0.6 | 165 | 5.4 m | 97% | 0% |
-| 0.8 | 113 | 6.7 m | 76% | 0% |
-| 1.0 | 86 | 7.8 m | 0% | 0% |
+| CrownSpacing | Trees per ha | Big trees per ha | Median distance to nearest tree | Big crowns merged | Clark-Evans |
+| --- | --- | --- | --- | --- | --- |
+| 0 (game) | 683 | 247 | 2.0 m | 100% | 0.99 |
+| 0.4 | 419 | 113 | 3.0 m | 91% | 1.24 |
+| 0.55 | 336 | 79 | 3.2 m | 77% | 1.29 |
+| 0.7 | 277 | 56 | 4.0 m | 54% | 1.32 |
+| 1.0 | 197 | 34 | 5.0 m | 18% | 1.35 |
