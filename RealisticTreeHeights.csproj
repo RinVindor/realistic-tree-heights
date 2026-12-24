@@ -37,6 +37,8 @@
     <RemoveDir Directories="$(ZipDir)" />
     <Copy SourceFiles="$(OutDir)RealisticTreeHeights.dll;$(OutDir)RealisticTreeHeights.pdb;modinfo.json" DestinationFolder="$(ZipDir)" />
     <Copy SourceFiles="modicon.png" DestinationFolder="$(ZipDir)" Condition="Exists('modicon.png')" />
+    <ItemGroup><ModAsset Include="assets/**" /></ItemGroup>
+    <Copy SourceFiles="@(ModAsset)" DestinationFiles="@(ModAsset->'$(ZipDir)/%(Identity)')" />
     <ZipDirectory SourceDirectory="$(ZipDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/RealisticTreeHeights_$(ModVersion).zip" Overwrite="true" />
   </Target>
 

@@ -1,0 +1,231 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"seed": "item/resource/seeds/redmangrove"
+	},
+	"elements": [
+		{
+			"name": "cap",
+			"from": [
+				7.6,
+				0.0,
+				6.1
+			],
+			"to": [
+				8.4,
+				0.8,
+				6.8
+			],
+			"rotationOrigin": [
+				7.6,
+				0.0,
+				6.1
+			],
+			"faces": {
+				"north": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.8,
+						0.8
+					]
+				},
+				"east": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.7,
+						0.8
+					]
+				},
+				"south": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.8,
+						0.8
+					]
+				},
+				"west": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.7,
+						0.8
+					]
+				},
+				"up": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.8,
+						0.7
+					]
+				},
+				"down": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.8,
+						0.7
+					]
+				}
+			}
+		},
+		{
+			"name": "spike",
+			"from": [
+				7.7,
+				0.1,
+				6.8
+			],
+			"to": [
+				8.3,
+				0.7,
+				9.0
+			],
+			"rotationOrigin": [
+				7.7,
+				0.1,
+				6.8
+			],
+			"faces": {
+				"north": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						0.6,
+						0.6
+					]
+				},
+				"east": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						2.2,
+						0.6
+					]
+				},
+				"south": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						0.6,
+						0.6
+					]
+				},
+				"west": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						2.2,
+						0.6
+					]
+				},
+				"up": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						0.6,
+						2.2
+					]
+				},
+				"down": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						0.6,
+						2.2
+					]
+				}
+			}
+		},
+		{
+			"name": "tip",
+			"from": [
+				7.8,
+				0.2,
+				9.0
+			],
+			"to": [
+				8.2,
+				0.6,
+				9.9
+			],
+			"rotationOrigin": [
+				7.8,
+				0.2,
+				9.0
+			],
+			"faces": {
+				"north": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.4,
+						4.4
+					]
+				},
+				"east": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.9,
+						4.4
+					]
+				},
+				"south": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.4,
+						4.4
+					]
+				},
+				"west": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.9,
+						4.4
+					]
+				},
+				"up": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.4,
+						4.9
+					]
+				},
+				"down": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.4,
+						4.9
+					]
+				}
+			}
+		}
+	]
+}

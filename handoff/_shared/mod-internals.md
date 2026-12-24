@@ -5,7 +5,8 @@ is the why behind the code.
 
 ## How the patch works
 
-- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). Nothing runs on clients.
+- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). No code runs on clients, but since 0.8.0 they need the mod for
+  the mangroves' textures, shapes and names (`side` Universal, `requiredOnClient`).
 - A Harmony **postfix on `TreeGeneratorsUtil.LoadTreeGenerators`** scales every generator right after the
   game builds them (worldgen start and `/wgen treegen reload`). A second pass at
   `EnumServerRunPhase.RunGame` catches generators that other mods register later.
@@ -87,7 +88,7 @@ is the why behind the code.
 
 ## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
 
-- No assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
+- The conifers have no assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
   `game:giantsequoia` after every `LoadTreeGenerators`, borrowing the blocks and forest floor of `redwoodpine`
   or `fir`. They sit in the `game` domain because `/wgen tree` only looks there.
 - Worldgen: a postfix on the internal `WgenTreeSupplier.LoadTrees` appends their `TreeVariant`s to
@@ -157,3 +158,18 @@ weight / 100) / 0.7 (`WgenTreeSupplier.GetRandomGenForClimate`), so rare trees n
 
 `tools/sim.py` is a Python port of `TreeGen.growBranch` for quick experiments. `tools/EngineCheck`
 runs the real game code and is the source of truth when the two disagree.
+
+## Mangrove wood (`src/MangroveWood.cs`, `assets/`, `tools/gen_wood.py`)
+
+- A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
+  assets in memory. `worldproperties/block/wood.json` gets the two woods; most wood blocks follow from that list.
+- Files that name woods one by one (40 in 1.22.7, 80 in 1.23.0-pre4) get a mangrove entry wherever they name **ebony**, by rule:
+  object keys, texts in lists, creative stacks, and `|ebony|` in `@` regular expressions. That avoids a set of JSON patches per game version.
+  Only the game's own domain is edited. Skipped: clutter, clothes, loot, and the maps where ebony's value doesn't suit (`SkippedMaps`).
+- Entries go **before** ebony's, because in `...ByType` maps the first match wins.
+- The blocks are in the `game` domain (`game:log-grown-redmangrove-ud`), as those files are. Textures must exist at the
+  paths ebony or purpleheart has in the client install (`assets/survival/textures`); check that on a new game version. The server install has no textures.
+- `tools/gen_wood.py` draws the textures from scratch (never copy the game's art) and takes the name keys from both versions' `en.json`.
+- `NewTrees.Species.Wood` names the wood; `WithOwnWood` falls back to the source tree's blocks with a warning if the blocks are missing.
+- Tannin: `assets/realistictreeheights/recipes/barrel/mangrovetannin.json`, a copy of the oak recipes' amounts.
+- To give a conifer its own wood: add it to `Woods` and `gen_wood.py` (needle leaves need their own drawing and `treeType`), and set `Wood`.

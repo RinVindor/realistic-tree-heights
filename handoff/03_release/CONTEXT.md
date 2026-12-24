@@ -31,5 +31,5 @@ Run after the change is merged to `main` and the user wants a release.
 
 ## Check
 
-- The zip's `modinfo.json` carries the new version, and the zip holds the DLL, PDB and `modinfo.json`.
+- The zip's `modinfo.json` carries the new version, and the zip holds the DLL, PDB, `modinfo.json` and `assets/`.
 - The user confirms the release, or a mod portal upload, which only they do.

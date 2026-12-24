@@ -4,15 +4,16 @@
 > (also linked from [`AGENTS.md`](AGENTS.md)). It covers how the repo is organised (ICM), first-session
 > setup and the build loop. The rest of this README is for players.
 
-A small server-side Vintage Story mod that grows trees to their real-life height, with 1 block = 1 m.
+A Vintage Story mod that grows trees to their real-life height, with 1 block = 1 m.
 A typical English oak becomes about 22 m instead of 12 m, a coast redwood about 75 m instead of 28 m.
 Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks grow trunks wider than
 one block, and crowns that are too narrow for their species spread wider.
 
 It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir**, **giant sequoia**, and
-**red** and **black mangroves** along warm coasts (below).
+**red** and **black mangroves** along warm coasts, with their own wood (below).
 
-Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Only the server (or single-player) needs it.
+Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Since 0.8.0
+the server and every player need it, because the mangroves have their own blocks.
 
 ## How it works
 
@@ -223,7 +224,7 @@ trees at worldgen sizes.
 | Momi fir (`momifir`) | 33 (50) | 30-50 | Broad crown of level branches in tiers | Mild, fairly wet, mixed with broadleaved trees | Pine |
 | Giant sequoia (`giantsequoia`) | 68 (92) | 76 mature, 94 record | Trunk up to 7 blocks thick on a flared foot, bare for a third or more, heavy limbs under a rounded top. A dense cone when young | Cool, moderately wet mountainsides; rare | Redwood |
 
-- They use the wood and leaves of the closest tree in the game, so the mod stays server-side. That also means
+- They use the wood and leaves of the closest tree in the game. That also means
   they drop that tree's seeds: a seed from a sugi or giant sequoia grows into the game's redwood, and one from a hinoki
   or momi fir into its Scots pine. Only `/wgen tree <code>` and new terrain grow the added species.
 - `Generators` and `CrownFactors` have an entry for each (default `1.0`): `0.5` halves the height or crown.
@@ -236,8 +237,8 @@ Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by 
 
 | Species | Height, median (largest), m | Real, m | Form | Grows in | Wood |
 | --- | --- | --- | --- | --- | --- |
-| Red mangrove (`redmangrove`) | 13 (21) | 10-15 on open coast, 20-25 along sheltered water | Slender trunk on arching prop roots, narrow uneven crown | Salt water up to 3 blocks deep and its edge; also shallow tropical fresh water near sea level | Purpleheart |
-| Black mangrove (`blackmangrove`) | 10 (16) | 10-15 | Short trunk under a broad, rounded crown | Low ground up to about 9 blocks behind the water | Ebony |
+| Red mangrove (`redmangrove`) | 13 (21) | 10-15 on open coast, 20-25 along sheltered water | Slender trunk on arching prop roots, narrow uneven crown | Salt water up to 3 blocks deep and its edge; also shallow tropical fresh water near sea level | Its own: red-brown |
+| Black mangrove (`blackmangrove`) | 10 (16) | 10-15 | Short trunk under a broad, rounded crown | Low ground up to about 9 blocks behind the water | Its own: dark olive-brown |
 
 - They need a yearly mean of 19 C or more at sea level. Cool (below 25 C) and dry coasts have lower trees.
 - Groves alternate with open coast, and places where the game makes a sandy beach stay open. Sand and gravel
@@ -246,8 +247,16 @@ Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by 
 - The default world is 97.5% land, so sea coasts are rare. Lower "Landcover" when you create a world to see more
   of them. Without sea, red mangroves still grow in tropical lakes near sea level.
 - The black mangrove's breathing roots (thin upright pegs in the mud) are left out: the game has no block that fits.
-- Like the conifers they use a game tree's blocks, picked for a similarly hard wood, so they drop purpleheart
-  and ebony wood and seeds, and those seeds grow the game's own trees.
+- **Wood:** each has its own logs, planks, slabs, stairs, doors, roofs, fences, crates, cabinets, boats, mechanical parts and so
+  on: everything the game makes from ebony except its clothes and ready-made scenery (`src/MangroveWood.cs`). It is as hard,
+  strong and long-burning as ebony, and like ebony gives 3 firewood per log and no rough-hewn fence.
+- **Tannin:** a mangrove log makes weak and strong tannin in a barrel, with the same amounts and times as an oak or acacia log.
+  Mangrove bark was a major source of tannin for leather.
+- **Seeds:** their leaves drop propagules, about as often as oak leaves drop acorns. Plant them on soil (not in water), and they grow into
+  mangroves. Red ones grow prop roots on land too.
+- Trees grown by 0.7.0 keep their purpleheart and ebony blocks.
+- **Removing the mod**, or going back to an older version, leaves unknown blocks wherever mangroves and things made from them stood.
+- The names are in English only.
 - Chopping the trunk brings down the crown and the upper roots. The feet of the prop roots stay in the ground.
 - `Generators`, `CrownFactors` and `AddedTrees` have an entry for each. Spaced by `CrownSpacing` like other trees.
 

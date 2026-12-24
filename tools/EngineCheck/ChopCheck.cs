@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Newtonsoft.Json.Linq;
+using RealisticTreeHeights;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
 using Vintagestory.API.MathTools;
@@ -36,6 +37,7 @@ public static class ChopCheck
         var log = JObject.Parse(File.ReadAllText(Path.Combine(dir, "wood/woodtyped/log.json")));
         var leaves = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/normal.json")));
         var branchy = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/branchy.json")));
+        if (MangroveWood.Woods.Contains(wood)) foreach (var file in new[] { log, leaves, branchy }) MangroveWood.AddTwins(file);
         var d = new Dictionary<int, Block> { [0] = new Block { BlockId = 0, Code = new AssetLocation("air"), Replaceable = 9999, BlockMaterial = EnumBlockMaterial.Air } };
         void Add(int id, string code, JObject file, EnumBlockMaterial mat) => d[id] = new Block
         {

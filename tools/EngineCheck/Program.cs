@@ -158,8 +158,9 @@ var failures = new List<string>();
     }
     foreach (var sp in NewTrees.All)
     {
-        var types = ChopCheck.Blocks(vs, sp.Source == "game:fir" ? "pine" : sp.Source == "game:redwoodpine" ? "redwood" : sp.Source.Substring(5));
+        var types = ChopCheck.Blocks(vs, sp.Wood ?? (sp.Source == "game:fir" ? "pine" : sp.Source == "game:redwoodpine" ? "redwood" : sp.Source.Substring(5)));
         var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
+        if (sp.OwnBlocks() is { } ownBlocks) c.treeBlocks = ownBlocks;
         ChopCheck.Resolve(c, types);
         c.treeBlocks.otherLogBlockId = 0; // a resin log fells like a plain one, and isn't among these blocks
         string label = sp.Code.Substring(5) + " (added species)";

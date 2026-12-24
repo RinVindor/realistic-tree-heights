@@ -5,7 +5,7 @@ repo is organised for agents (ICM), how to set up your first session, and the bu
 
 ## Where am I
 
-Realistic Tree Heights, a server-side Vintage Story code mod (C#, .NET 10, Harmony). It makes trees grow
+Realistic Tree Heights, a Vintage Story code mod (C#, .NET 10, Harmony). Its code runs on the server; clients need it for the mangroves' textures and names. It makes trees grow
 to real height (1 block = 1 m) and, with its options on (the defaults):
 
 - `RealisticWidths`: wider crowns and trunks wider than one block for big species;
@@ -29,6 +29,7 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The willow and English oak generators |
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
 | `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
+| `src/MangroveWood.cs`, `assets/` | The mangroves' own wood: added to the game's wood files at start-up. Textures, shapes and names are **generated** by `tools/gen_wood.py` |
 | `src/Spacing.cs` | `CrownSpacing`: skips worldgen trees too close to an earlier one |
 | `tools/` | Python simulator and calibrators; `EngineCheck/` runs the game's real `TreeGen` code |
 | `tools/calibration.md` | Latest measured heights and widths |

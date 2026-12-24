@@ -292,15 +292,30 @@ public class RealisticTreeHeightsModSystem : ModSystem
             }
             float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, s.Code);
             float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, s.Code) : 1f;
-            var own = source is TreeGen ? s.Form.Create(source, configField.GetValue(source) as TreeGenConfig, scale, crown) : null;
+            var own = source is TreeGen ? s.Form.Create(source, WithOwnWood(s, configField.GetValue(source) as TreeGenConfig), scale, crown) : null;
             if (own == null)
             {
-                log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, which it takes its wood from.", s.Code, s.Source);
+                log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, the game's tree it is based on.", s.Code, s.Source);
                 continue;
             }
             sapi.World.TreeGenerators[key] = own;
             if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: added (about {1:0} m typical)", s.Code, s.Form.TypicalHeight * scale);
         }
+    }
+
+    /// <summary>The config with a species' own blocks in place of the source tree's, or the config itself if it has none.</summary>
+    private static TreeGenConfig WithOwnWood(NewTrees.Species s, TreeGenConfig cfg)
+    {
+        var blocks = s.OwnBlocks();
+        if (blocks == null || cfg == null) return cfg;
+        foreach (var code in new[] { blocks.logBlockCode, blocks.leavesBlockCode, blocks.leavesBranchyBlockCode })
+            if (sapi.World.GetBlock(code) == null)
+            {
+                log.Warning("[RealisticTreeHeights] {0}: block {1} is missing, using the wood of {2}.", s.Code, code, s.Source);
+                return cfg;
+            }
+        blocks.ResolveBlockNames(sapi, s.Code);
+        return new TreeGenConfig { treeBlocks = blocks, Treetype = cfg.Treetype };
     }
 
     /// <summary>Harmony postfix on WgenTreeSupplier.LoadTrees: adds the mod's species to the trees worldgen picks from.</summary>

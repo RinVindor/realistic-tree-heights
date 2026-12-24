@@ -1,0 +1,231 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"seed": "item/resource/seeds/blackmangrove"
+	},
+	"elements": [
+		{
+			"name": "pod",
+			"from": [
+				7.3,
+				0.0,
+				7.1
+			],
+			"to": [
+				8.7,
+				0.6,
+				8.8
+			],
+			"rotationOrigin": [
+				7.3,
+				0.0,
+				7.1
+			],
+			"faces": {
+				"north": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						1.4,
+						0.6
+					]
+				},
+				"east": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						1.7,
+						0.6
+					]
+				},
+				"south": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						1.4,
+						0.6
+					]
+				},
+				"west": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						1.7,
+						0.6
+					]
+				},
+				"up": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						1.4,
+						1.7
+					]
+				},
+				"down": {
+					"texture": "#seed",
+					"uv": [
+						0,
+						0,
+						1.4,
+						1.7
+					]
+				}
+			}
+		},
+		{
+			"name": "ridge",
+			"from": [
+				7.6,
+				0.6,
+				7.4
+			],
+			"to": [
+				8.4,
+				0.8,
+				8.6
+			],
+			"rotationOrigin": [
+				7.6,
+				0.6,
+				7.4
+			],
+			"faces": {
+				"north": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.8,
+						4.2
+					]
+				},
+				"east": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						4.2,
+						4.2
+					]
+				},
+				"south": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.8,
+						4.2
+					]
+				},
+				"west": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						4.2,
+						4.2
+					]
+				},
+				"up": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.8,
+						5.2
+					]
+				},
+				"down": {
+					"texture": "#seed",
+					"uv": [
+						3,
+						4,
+						3.8,
+						5.2
+					]
+				}
+			}
+		},
+		{
+			"name": "tip",
+			"from": [
+				7.7,
+				0.1,
+				8.8
+			],
+			"to": [
+				8.3,
+				0.5,
+				9.3
+			],
+			"rotationOrigin": [
+				7.7,
+				0.1,
+				8.8
+			],
+			"faces": {
+				"north": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.6,
+						0.4
+					]
+				},
+				"east": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.5,
+						0.4
+					]
+				},
+				"south": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.6,
+						0.4
+					]
+				},
+				"west": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.5,
+						0.4
+					]
+				},
+				"up": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.6,
+						0.5
+					]
+				},
+				"down": {
+					"texture": "#seed",
+					"uv": [
+						8,
+						0,
+						8.6,
+						0.5
+					]
+				}
+			}
+		}
+	]
+}

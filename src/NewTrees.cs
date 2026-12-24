@@ -11,15 +11,25 @@ namespace RealisticTreeHeights;
 /// <summary>
 /// Tree species the game doesn't have: sugi, hinoki, momi fir, giant sequoia and two mangroves. They are registered as
 /// generators next to the game's own (so <c>/wgen tree sugi</c> works) and added to the list worldgen
-/// picks from. They are built from the wood and leaves of the closest tree in the game, so the mod stays
-/// server-side: players need no download, and there are no new blocks to lose if the mod is removed.
+/// picks from. The conifers are built from the wood and leaves of the closest tree in the game; the mangroves
+/// have their own (<see cref="MangroveWood"/>).
 /// </summary>
 public static class NewTrees
 {
     /// <param name="Code">Generator code, in the game's domain because /wgen tree only looks there.</param>
-    /// <param name="Source">The game's generator that lends its blocks and forest floor.</param>
+    /// <param name="Source">The game's generator that lends its forest floor, and its blocks if the species has no wood of its own.</param>
+    /// <param name="Wood">The species' own wood type, or null.</param>
     /// <param name="CoastOnly">Not in the game's worldgen list: only <see cref="MangroveCoast"/> plants it, at sizes from Climate.</param>
-    public sealed record Species(string Code, string Source, TreeForm Form, TreeVariant Climate, bool CoastOnly = false);
+    public sealed record Species(string Code, string Source, TreeForm Form, TreeVariant Climate, string Wood = null, bool CoastOnly = false)
+    {
+        /// <summary>The blocks the tree is made of, not resolved to ids yet; null if it has no wood of its own.</summary>
+        public TreeGenBlocks OwnBlocks() => Wood == null ? null : new TreeGenBlocks
+        {
+            logBlockCode = new AssetLocation($"game:log-grown-{Wood}-ud"),
+            leavesBlockCode = new AssetLocation($"game:leaves-grown-{Wood}"),
+            leavesBranchyBlockCode = new AssetLocation($"game:leavesbranchy-grown-{Wood}"),
+        };
+    }
 
     // Climate is in the game's units, as in treengenproperties.json: yearly mean temperature in degrees C,
     // rain, fertility and forest 0-255, height as a share of the world height (sea level is about 0.43).
@@ -71,14 +81,14 @@ public static class NewTrees
         new(MangroveCoast.Red, "game:purpleheart", new MangroveForm
         {
             TypicalHeight = 14, MaxHeight = 25, PropRoots = true, CrownBase = 0.45f, LimbBase = 0.42f, CrownRadius = 0.25f,
-        }, Where(60, 0.55f, 1.45f, temp: (23, 40), rain: (110, 255), fert: (0, 255), forest: (40, 255), height: (0.42f, 0.44f), EnumTreeHabitat.Water)),
+        }, Where(60, 0.55f, 1.45f, temp: (23, 40), rain: (110, 255), fert: (0, 255), forest: (40, 255), height: (0.42f, 0.44f), EnumTreeHabitat.Water), Wood: "redmangrove"),
 
         // Avicennia germinans. 10-15 m, short trunk that soon splits into a broad, rounded crown. Low ground behind
         // the red mangroves, so only MangroveCoast plants it.
         new(MangroveCoast.Black, "game:ebony", new MangroveForm
         {
             TypicalHeight = 11, MaxHeight = 16, CrownBase = 0.36f, LimbBase = 0.24f, CrownRadius = 0.42f,
-        }, Where(0, 0.5f, 1.4f, temp: (19, 40), rain: (0, 255), fert: (0, 255), forest: (0, 255), height: (0.4f, 0.46f)), CoastOnly: true),
+        }, Where(0, 0.5f, 1.4f, temp: (19, 40), rain: (0, 255), fert: (0, 255), forest: (0, 255), height: (0.4f, 0.46f)), Wood: "blackmangrove", CoastOnly: true),
     };
 
     private static TreeVariant Where(float weight, float minSize, float maxSize, (int min, int max) temp, (int min, int max) rain,
