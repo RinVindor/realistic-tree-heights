@@ -21,6 +21,12 @@ public abstract class OwnTreeGenerator : ITreeGenerator
 {
     /// <summary>Block kinds a shape returns.</summary>
     protected const int Log = 1, Leaf = 2, Branchy = 3;
+    /// <summary>Slim branches (<see cref="BlockTreeBranch"/>): this plus the block's index in <see cref="branchIds"/>.</summary>
+    internal const int Slim = 100;
+
+    /// <summary>The wood's slim branch blocks (<see cref="BlockTreeBranch.Ids"/>), or null for a tree without them.</summary>
+    protected int[] branchIds;
+    public bool HasSlimBranches => branchIds != null;
 
     protected readonly TreeGenConfig config;
     private readonly ForestFloorSystem forestFloor;
@@ -145,9 +151,9 @@ public abstract class OwnTreeGenerator : ITreeGenerator
             var (x, y, z) = kv.Key;
             p.Set(pos.X + x, pos.Y + 1 + y, pos.Z + z);
             if (p.Y <= 0 || p.Y >= ba.MapSizeY) continue;
-            if (!CanPlace(ba, p, kv.Value == Log)) continue;
+            if (!CanPlace(ba, p, kv.Value == Log || kv.Value >= Slim)) continue;
             int log = otherLogChance > 0 && kv.Value == Log && rand.NextDouble() < otherLogChance ? otherLogId : logId;
-            ba.SetBlock(kv.Value == Log ? log : kv.Value == Branchy ? branchy : leaves, p);
+            ba.SetBlock(kv.Value >= Slim ? branchIds[kv.Value - Slim] : kv.Value == Log ? log : kv.Value == Branchy ? branchy : leaves, p);
             if (outline != null) MarkOutline(outline, x, z);
         }
 

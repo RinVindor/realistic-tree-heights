@@ -1,0 +1,174 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"bark": "game:block/wood/bark/oak",
+		"end": "game:block/wood/treetrunk/oak"
+	},
+	"elements": [
+		{
+			"name": "branch1",
+			"from": [
+				5.9,
+				3.0,
+				3.0
+			],
+			"to": [
+				19.314,
+				13.0,
+				13.0
+			],
+			"rotationOrigin": [
+				8,
+				8,
+				8
+			],
+			"rotationY": 0,
+			"rotationZ": 45,
+			"faces": {
+				"north": {
+					"texture": "#bark",
+					"uv": [
+						0,
+						0,
+						10,
+						13.414
+					],
+					"rotation": 90
+				},
+				"south": {
+					"texture": "#bark",
+					"uv": [
+						2,
+						0,
+						12,
+						13.414
+					],
+					"rotation": 90
+				},
+				"up": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						14,
+						13.414
+					],
+					"rotation": 90
+				},
+				"down": {
+					"texture": "#bark",
+					"uv": [
+						1,
+						0,
+						11,
+						13.414
+					],
+					"rotation": 90
+				},
+				"west": {
+					"texture": "#end",
+					"uv": [
+						3.0,
+						3.0,
+						13.0,
+						13.0
+					],
+					"enabled": true
+				},
+				"east": {
+					"texture": "#end",
+					"uv": [
+						3.0,
+						3.0,
+						13.0,
+						13.0
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "branch2",
+			"from": [
+				19.314,
+				3.0,
+				3.0
+			],
+			"to": [
+				32.727,
+				13.0,
+				13.0
+			],
+			"rotationOrigin": [
+				8,
+				8,
+				8
+			],
+			"rotationY": 0,
+			"rotationZ": 45,
+			"faces": {
+				"north": {
+					"texture": "#bark",
+					"uv": [
+						0,
+						0,
+						10,
+						13.414
+					],
+					"rotation": 90
+				},
+				"south": {
+					"texture": "#bark",
+					"uv": [
+						2,
+						0,
+						12,
+						13.414
+					],
+					"rotation": 90
+				},
+				"up": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						14,
+						13.414
+					],
+					"rotation": 90
+				},
+				"down": {
+					"texture": "#bark",
+					"uv": [
+						1,
+						0,
+						11,
+						13.414
+					],
+					"rotation": 90
+				},
+				"west": {
+					"texture": "#end",
+					"uv": [
+						3.0,
+						3.0,
+						13.0,
+						13.0
+					],
+					"enabled": false
+				},
+				"east": {
+					"texture": "#end",
+					"uv": [
+						3.0,
+						3.0,
+						13.0,
+						13.0
+					],
+					"enabled": false
+				}
+			}
+		}
+	]
+}

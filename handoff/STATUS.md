@@ -13,6 +13,7 @@ Updated 2026-12-24. Update this file at the end of every session.
 | 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 | 0.4.2 | 2026-12-17 | Spacing loosened after the user found 0.4.1 too sparse and even: random tolerance per tree, spaced by the smaller crown, default 0.55 (~340 trees/ha, ~80 big, as in European old growth) |
 | 0.4.1 | 2026-12-17 | `CrownSpacing` (default 0.8): worldgen trees spaced by crown size (`src/Spacing.cs`). Dense forest goes from about 680 to 115 trees per ha. User noticed real-size crowns merging |
+| 0.9.0 | 2026-12-24 | `SlimBranches` (on by default): the English oak has slim branch blocks to stand on and jump between, and a full-width trunk for two thirds of its height (`src/TreeBranch.cs`, `src/SlimLimbs.cs`). The user picked this shape from a 3D concept, for branch jumping in their Shinobi Arts mod |
 | 0.8.0 | 2026-12-24 | The mangroves have their own wood, leaves, seeds and saplings (`src/MangroveWood.cs`, `tools/gen_wood.py`), and their logs make tannin. Players now need the mod too. Built on 0.7.0 |
 | 0.7.0 | 2026-12-24 | Red and black mangroves (`src/MangroveGenerator.cs`, `src/MangroveCoast.cs`): warm sea coasts, and red ones in tropical fresh water. Built on 0.6.0 |
 | 0.6.0 | 2026-12-23 | Heights and crowns recalibrated to the sizes worldgen really gives (many were 10-60% too tall in game, a few too short). Calibration now runs in EngineCheck, which fails when a height is off. `ConfigVersion`: old defaults in a config file are updated once |
@@ -21,7 +22,7 @@ Updated 2026-12-24. Update this file at the end of every session.
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
 
-Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.5.0.
+Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.8.0; 0.9.0 is in a pull request.
 
 ## Verified
 
@@ -29,6 +30,9 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.5.0.
 
 ## Open
 
+- 0.9.0 slim branches: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and servers of both versions loaded the blocks and grew the
+  oaks, by worldgen too. Not seen in the game client yet: look at bark direction, joints, and walking and landing on limbs. Oak only; other
+  trees could follow once the user likes it. Untested with mods that change movement (Verticality, stepupcontinued).
 - 0.7.0 mangroves: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and servers of both versions grew them. Not seen in
   game yet.
 - 0.8.0 mangrove wood: servers of both versions loaded it without errors; every ebony block and item has its twin, saplings grow, and

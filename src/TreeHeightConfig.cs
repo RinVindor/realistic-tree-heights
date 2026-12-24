@@ -62,6 +62,13 @@ public class TreeHeightConfig
     public bool RealisticShapes = true;
 
     /// <summary>
+    /// Give the English oak real branches: slim pieces of wood that thin out towards the tips and that players can
+    /// stand on, in place of logs and solid leaf blocks. Its trunk then keeps its full width up into the crown. Needs
+    /// RealisticShapes. Set to false for the oak as it was before 0.9.0. Only affects trees grown from then on.
+    /// </summary>
+    public bool SlimBranches = true;
+
+    /// <summary>
     /// Crown width factor per generator: every branch's widthLoss is divided by it, so branches grow
     /// that many times longer. 1.0 leaves the crown as it is. Leaves per tree grow faster than the
     /// factor (about its square), so large values cost worldgen time.

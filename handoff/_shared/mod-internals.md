@@ -5,8 +5,9 @@ is the why behind the code.
 
 ## How the patch works
 
-- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). No code runs on clients, but since 0.8.0 they need the mod for
-  the mangroves' textures, shapes and names (`side` Universal, `requiredOnClient`).
+- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). Clients need the mod too (`side` Universal, `requiredOnClient`): for
+  the mangroves' textures, shapes and names, and since 0.9.0 for the class of the branch blocks (`src/TreeBranch.cs`), the only code that
+  runs there.
 - A Harmony **postfix on `TreeGeneratorsUtil.LoadTreeGenerators`** scales every generator right after the
   game builds them (worldgen start and `/wgen treegen reload`). A second pass at
   `EnumServerRunPhase.RunGame` catches generators that other mods register later.
@@ -77,6 +78,16 @@ is the why behind the code.
   number per tree and `JoinToTrunk` turns logs not joined to the trunk by logs into branchy leaves, and
   branchy leaves not joined to a log into plain ones. Oak limbs also stay above the axe's sideways limit.
   A new generator gets this from the base class; add it to the chop test in EngineCheck.
+- **Slim branches (`SlimBranches`, oak only so far).** `treebranch-{wood}-{size}-{parent}`: one straight piece of wood from the
+  block's centre to the centre of the block it grows from (26 directions, `d`/`une`/...; five sizes in sixteenths). No block
+  entity, unlike fruit trees. `SlimLimbs` turns limb paths into chains of them, never thicker than the piece before.
+  - Collision: the game only asks a block about the space inside it, so `BlockTreeBranch` adds the near half of every branch
+    that grows from it, by looking at its neighbours. Slopes are quarter-block steps, under the player's step height (0.6).
+  - Chopping: same felling group as the oak, and `treeFellingGroupSpreadIndex` falls with size, so the axe goes from thick to
+    thin only and a crown that touches the next oak doesn't take that oak's trunk.
+  - Material: 8/16 and thicker is Wood; 6 and 4 are Leaves, so the axe wears less and the game's own trunks can grow through.
+    `leavesbranchy` has a full solid cube, plain leaves none; the slim oak uses only plain ones.
+  - Another wood: add it to `WOODS` in `tools/gen_branches.py`, and give its generator `branchIds`.
 - Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
   `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
   taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,

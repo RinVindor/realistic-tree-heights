@@ -103,7 +103,8 @@ about 10% taller in 1.23.
 | Generator | Height | Crown | Trunk at the base | Blocks per tree | ms per tree |
 | --- | --- | --- | --- | --- | --- |
 | willow (mod generator) | 14 / 18 / 19 | 15 / 20 | 1 (4) | 498 | 0.9 |
-| englishoak (mod generator) | 22 / 30 / 35 | 21 / 30 | 4 (11) | 935 | 1.1 |
+| englishoak (mod generator) | 22 / 31 / 34 | 22 / 30 | 4 (11) | 900 | 1.2 |
+| englishoak (mod generator, SlimBranches off) | 22 / 30 / 35 | 21 / 30 | 4 (11) | 935 | 1.5 |
 | sugi (added species) | 34 / 47 / 51 | 8 / 12 | 1 (4) | 386 | 0.3 |
 | hinoki (added species) | 24 / 33 / 36 | 7 / 9 | 1 (1) | 200 | 0.1 |
 | momifir (added species) | 33 / 46 / 50 | 10 / 15 | 1 (4) | 443 | 0.3 |
@@ -119,7 +120,8 @@ and willows of 20 / 26 / 28.
 | Generator | Blocks per tree | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |
 | --- | --- | --- | --- | --- | --- |
 | englishoak (game, unscaled) | 380 | 0.1 / 1.0 | 0% | 0% (0%) | 21 |
-| englishoak (mod generator) | 1073 | 0.3 / 0.8 | 0% | 19% (24%) | 35 |
+| englishoak (mod generator) | 972 | 0.4 / 0.8 | 0% | 17% (25%) | 33 |
+| englishoak (mod generator, SlimBranches off) | 1073 | 0.3 / 0.8 | 0% | 19% (24%) | 35 |
 | willow (game, unscaled) | 143 | 18.6 / 35.0 | 13% | 0% (0%) | 12 |
 | willow (mod generator) | 514 | 4.3 / 7.8 | 0% | 0% (0%) | 23 |
 | sugi (added species) | 434 | 0.4 / 1.1 | 0% | 0% (0%) | 21 |
@@ -128,6 +130,15 @@ and willows of 20 / 26 / 28.
 | giantsequoia (added species) | 1751 | 3.2 / 4.7 | 0% | 30% (31%) | 47 |
 | redmangrove (added species) | 160 | 0.0 / 0.0 | 0% | 0% (0%) | 15 |
 | blackmangrove (added species) | 221 | 0.1 / 1.6 | 0% | 0% (0%) | 17 |
+
+### Slim branches (0.9.0)
+
+100 oaks, same on 1.22.7 and 1.23.0-pre4, with the game's own collision and axe code:
+
+- 213 branch blocks per oak (median), all joined to the trunk or a branch at least as thick. A player can land on 51 of them
+  (6/16 or thicker, not upright, room to stand). At 18 of 4685 joints another branch is in the way of walking on.
+- Chopping one of two oaks 10 blocks apart, 60 pairs: the neighbour's trunk is never cut (SlimBranches off: 40 of 60), and 26%
+  of its wood falls too (off: 58%).
 
 For the red mangrove, "left" counts leaves only: the feet of its prop roots stay standing on the ground.
 

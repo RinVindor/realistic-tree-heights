@@ -5,12 +5,13 @@ repo is organised for agents (ICM), how to set up your first session, and the bu
 
 ## Where am I
 
-Realistic Tree Heights, a Vintage Story code mod (C#, .NET 10, Harmony). Its code runs on the server; clients need it for the mangroves' textures and names. It makes trees grow
+Realistic Tree Heights, a Vintage Story code mod (C#, .NET 10, Harmony). Trees grow on the server; clients need it too, for its blocks. It makes trees grow
 to real height (1 block = 1 m) and, with its options on (the defaults):
 
 - `RealisticWidths`: wider crowns and trunks wider than one block for big species;
 - `RealisticShapes`: the mod's own generators for the weeping willow and the English oak, whose vanilla
   shapes look wrong at real size;
+- `SlimBranches`: the oak's limbs are slim branch blocks that players can stand on;
 - `CrownSpacing`: worldgen trees spaced by crown size, toward real forest density.
 
 Targets Vintage Story 1.22.7 and 1.23.0-pre4. Player-facing docs, with every config option and the
@@ -27,6 +28,7 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/Shapes.cs` | Reshapes the game's own generator config (willow fallback) |
 | `src/OwnTreeGenerator.cs` | Base class for the mod's own generators (placing, forest floor) |
 | `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The willow and English oak generators |
+| `src/TreeBranch.cs`, `src/SlimLimbs.cs` | The slim branch block, and turning limb paths into chains of it. Block file and shapes are **generated** by `tools/gen_branches.py` |
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
 | `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
 | `src/MangroveWood.cs`, `assets/` | The mangroves' own wood: added to the game's wood files at start-up. Textures, shapes and names are **generated** by `tools/gen_wood.py` |

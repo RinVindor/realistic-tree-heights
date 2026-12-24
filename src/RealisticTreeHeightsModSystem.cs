@@ -244,8 +244,17 @@ public class RealisticTreeHeightsModSystem : ModSystem
     private static readonly (string key, System.Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
     {
         ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w), WillowGenerator.TypicalHeight),
-        ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w), OakGenerator.TypicalHeight),
+        ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w, SlimBranches("oak")), OakGenerator.TypicalHeight),
     };
+
+    /// <summary>A wood's slim branch blocks, or null if they are turned off or missing.</summary>
+    private static int[] SlimBranches(string wood)
+    {
+        if (!config.SlimBranches) return null;
+        var ids = BlockTreeBranch.Ids(code => sapi.World.GetBlock(code), wood);
+        if (ids == null) log.Warning("[RealisticTreeHeights] The branch blocks of {0} are missing, growing it with logs and leaves.", wood);
+        return ids;
+    }
 
     /// <summary>
     /// Swaps in the mod's own generators (<see cref="OwnGenerators"/>). Runs after scaling; a generator that
