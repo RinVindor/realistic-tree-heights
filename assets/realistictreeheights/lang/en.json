@@ -1,3 +1,17 @@
 {
-	"block-treebranch-oak-*": "Oak branch"
+	"block-treebranch-oak-*": "Oak branch",
+	"block-treebranch-birch-*": "Birch branch",
+	"block-treebranch-maple-*": "Maple branch",
+	"block-treebranch-pine-*": "Pine branch",
+	"block-treebranch-acacia-*": "Acacia branch",
+	"block-treebranch-kapok-*": "Kapok branch",
+	"block-treebranch-baldcypress-*": "Bald cypress branch",
+	"block-treebranch-larch-*": "Larch branch",
+	"block-treebranch-redwood-*": "Redwood branch",
+	"block-treebranch-ebony-*": "Ebony branch",
+	"block-treebranch-walnut-*": "Walnut branch",
+	"block-treebranch-purpleheart-*": "Purpleheart branch",
+	"block-treebranch-willow-*": "Willow branch",
+	"block-treebranch-redmangrove-*": "Red mangrove branch",
+	"block-treebranch-blackmangrove-*": "Black mangrove branch"
 }

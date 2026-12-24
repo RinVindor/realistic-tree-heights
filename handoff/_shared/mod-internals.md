@@ -78,7 +78,7 @@ is the why behind the code.
   number per tree and `JoinToTrunk` turns logs not joined to the trunk by logs into branchy leaves, and
   branchy leaves not joined to a log into plain ones. Oak limbs also stay above the axe's sideways limit.
   A new generator gets this from the base class; add it to the chop test in EngineCheck.
-- **Slim branches (`SlimBranches`, oak only so far).** `treebranch-{wood}-{size}-{parent}`: one straight piece of wood from the
+- **Slim branches (`SlimBranches`).** `treebranch-{wood}-{size}-{parent}`: one straight piece of wood from the
   block's centre to the centre of the block it grows from (26 directions, `d`/`une`/...; five sizes in sixteenths). No block
   entity, unlike fruit trees. `SlimLimbs` turns limb paths into chains of them, never thicker than the piece before.
   - Collision: the game only asks a block about the space inside it, so `BlockTreeBranch` adds the near half of every branch
@@ -87,7 +87,15 @@ is the why behind the code.
     thin only and a crown that touches the next oak doesn't take that oak's trunk.
   - Material: 8/16 and thicker is Wood; 6 and 4 are Leaves, so the axe wears less and the game's own trunks can grow through.
     `leavesbranchy` has a full solid cube, plain leaves none; the slim oak uses only plain ones.
-  - Another wood: add it to `WOODS` in `tools/gen_branches.py`, and give its generator `branchIds`.
+  - The blocks exist for every wood in the game's list (`loadFromProperties`), mangroves and other mods' woods included. Names:
+    `WOODS` in `tools/gen_branches.py`. No branch may have a spread index above 3, the lowest of the grown logs, or the axe stops at the trunk.
+  - The mod's own generators call `SlimLimbs` themselves. Every other tree is wrapped in `SlimTreeGenerator`, a copy of
+    `TreeGen.growBranch` (same steps, same random numbers) that keeps each limb's path. Compare it with the game's code on a new game
+    version. `AddSlimBranches` runs last, because the added species need the game's own `TreeGen` (`SlimTreeGenerator.Unwrap`).
+  - A limb is wood for 80% of the game's logs and branchy leaves, and at least half its length; the rest is plain leaves. The top of a
+    trunk below log width is a limb too, and so is one of several trunks once it is 2 blocks from its foot.
+  - Shinobi Arts (the user's other mod) lands players on these: it relies on the `treebranch-` code, the two felling attributes
+    (index 2 or more from 6/16 up), and collision boxes that aren't a full cube. Keep them stable.
 - Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
   `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
   taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,

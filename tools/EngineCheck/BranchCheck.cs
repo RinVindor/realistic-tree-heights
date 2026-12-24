@@ -54,21 +54,44 @@ public static class BranchCheck
         return d;
     }
 
-    /// <summary>Slim branch ids for OakGenerator, for the blocks from <see cref="Blocks"/>.</summary>
-    public static int[] Ids(Dictionary<int, Block> blocks) => BlockTreeBranch.Ids(code => blocks.Values.FirstOrDefault(b => b.Code.Equals(code)), "oak");
+    /// <summary>Slim branch ids for a generator, for the blocks from <see cref="Blocks"/>.</summary>
+    public static int[] Ids(Dictionary<int, Block> blocks) => BlockTreeBranch.Ids(code => blocks.Values.FirstOrDefault(b => b.Code.Equals(code)), blocks.Values.First().Code.Path.Split('-')[1]);
 
     public static void Run(string vs, string tools, OakGenerator oak, OakGenerator oldOak, Dictionary<int, Block> types, System.Func<Random, float> size, List<string> failures)
     {
         CheckShapes(tools, failures);
+        var r = Grow("englishoak", oak, types, size, 100, failures);
+        Console.WriteLine($"Slim branches, 100 oaks: {r.Branches} branch blocks (median), {r.Landable} of them a player can land on (6/16 or thicker, not upright, room to stand). {r.Steep} of {r.Joints} joints need a jump (another branch is in the way).");
+        if (r.Steep > r.Joints / 50) failures.Add($"Slim oak: a player can't walk over {r.Steep} of {r.Joints} joints");
+        if (r.LandableP10 < 10) failures.Add($"Slim oak: few places to land ({r.LandableP10} at the 10th percentile)");
 
+        // Two oaks with crowns that meet: chopping one must leave the other's trunk, and nearly all of its branches.
+        foreach (var gen in new[] { oldOak, oak }) ChopPairs(gen, types, size, failures);
+        Console.WriteLine();
+    }
+
+    /// <param name="Reach">Median distance of the places to land from where the tree stands.</param>
+    public readonly record struct Grown(int Branches, int Landable, int LandableP10, double Reach, int Joints, int Steep, int Blocks, int Height, int Crown, int SolidLeaves, double Ms);
+
+    /// <summary>Grows trees and checks every slim branch: joined to the trunk or a branch at least as thick, and a player lands on it.</summary>
+    public static Grown Grow(string name, ITreeGenerator gen, Dictionary<int, Block> types, System.Func<Random, float> size, int n, List<string> failures)
+    {
         var rnd = new Random(1);
-        var landable = new List<int>(); var branches = new List<int>(); var solidCubes = new List<int>();
-        int loose = 0, joints = 0, steep = 0, trapped = 0;
+        var landable = new List<int>(); var branches = new List<int>(); var blocks = new List<int>(); var heights = new List<int>(); var crowns = new List<int>(); var solid = new List<int>();
+        var reach = new List<double>(); var ms = new List<double>();
+        int empty = 0, loose = 0, joints = 0, steep = 0, trapped = 0;
         string dump = Environment.GetEnvironmentVariable("ENGINECHECK_DUMP");
-        for (int i = 0; i < 100; i++)
+        for (int i = 0; i < n; i++)
         {
             var (ba, w) = World(types);
-            oak.GrowTree(ba, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size(rnd), skipForestFloor = true }, new NormalRandom(i + 1));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            gen.GrowTree(ba, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size(rnd), skipForestFloor = true }, new NormalRandom(i + 1));
+            ms.Add(clock.Elapsed.TotalMilliseconds);
+            if (w.Placed.Count == 0) { empty++; continue; }
+            blocks.Add(w.Placed.Count);
+            heights.Add(w.Placed.Keys.Max(k => k.y) - 100);
+            crowns.Add(Math.Max(w.Placed.Keys.Max(k => k.x) - w.Placed.Keys.Min(k => k.x), w.Placed.Keys.Max(k => k.z) - w.Placed.Keys.Min(k => k.z)) + 1);
+            solid.Add(w.Placed.Values.Count(id => id == 3 || id > 20 && id < 30));
             var pieces = w.Placed.Where(kv => kv.Value >= FirstId).ToDictionary(kv => kv.Key, kv => (BlockTreeBranch)types[kv.Value]);
             branches.Add(pieces.Count);
             int land = 0;
@@ -82,6 +105,7 @@ public static class BranchCheck
                 double? y = Land(ba, k.x + 0.5, k.y + 1.99, k.z + 0.5);
                 if (y == null) continue;
                 land++;
+                reach.Add(Math.Sqrt((k.x - 5000) * (k.x - 5000) + (k.z - 5000) * (k.z - 5000)));
                 if (y < k.y + 0.5) trapped++; // fell past the wood instead of landing on it
                 // Up to the parent piece in quarter steps: each must be low enough to walk up, unless another branch is in the way.
                 if (pieces.TryGetValue(from, out var p) && p.Thickness >= 6)
@@ -97,17 +121,41 @@ public static class BranchCheck
                 }
             }
             landable.Add(land);
-            if (dump != null && i < 12) File.WriteAllLines(Path.Combine(dump, $"slimoak-{i}.csv"), w.Placed.Select(kv => $"{kv.Key.x - 5000},{kv.Key.y - 100},{kv.Key.z - 5000},{(kv.Value >= FirstId ? types[kv.Value].Code.Path : kv.Value == 1 ? "log" : "leaves")}"));
+            if (dump != null && i < 12) File.WriteAllLines(Path.Combine(dump, $"{name}-{i}.csv"), w.Placed.Select(kv => $"{kv.Key.x - 5000},{kv.Key.y - 100},{kv.Key.z - 5000},{(kv.Value >= FirstId ? types[kv.Value].Code.Path : kv.Value == 1 ? "log" : "leaves")}"));
         }
-        landable.Sort(); branches.Sort();
-        Console.WriteLine($"Slim branches, 100 oaks: {branches[50]} branch blocks (median), {landable[50]} of them a player can land on (6/16 or thicker, not upright, room to stand). {steep} of {joints} joints need a jump (another branch is in the way).");
-        if (loose > 0) failures.Add($"Slim oak: {loose} branch blocks not joined to a trunk or a branch at least as thick");
-        if (trapped > 0) failures.Add($"Slim oak: a player falls past the wood on {trapped} branch blocks");
-        if (steep > joints / 50) failures.Add($"Slim oak: a player can't walk over {steep} of {joints} joints");
-        if (landable[10] < 10) failures.Add($"Slim oak: few places to land ({landable[10]} at the 10th percentile)");
+        if (empty > n / 20) { failures.Add($"{name}: {empty} of {n} trees grew nothing"); return default; }
+        n -= empty;
+        foreach (var l in new[] { landable, branches, blocks, heights, crowns, solid }) l.Sort();
+        reach.Sort(); ms.Sort();
+        if (loose > 0) failures.Add($"{name}, slim branches: {loose} branch blocks not joined to a trunk or a branch at least as thick");
+        if (trapped > 0) failures.Add($"{name}, slim branches: a player falls past the wood on {trapped} branch blocks");
+        return new Grown(branches[n / 2], landable[n / 2], landable[n / 10], reach.Count == 0 ? 0 : reach[reach.Count / 2], joints, steep, blocks[n / 2], heights[n / 2], crowns[n / 2], solid[n / 2], ms[n / 2]);
+    }
 
-        // Two oaks with crowns that meet: chopping one must leave the other's trunk, and nearly all of its branches.
-        foreach (var gen in new[] { oldOak, oak }) ChopPairs(gen, types, size, failures);
+    /// <summary>One tree species, grown with and without slim branches.</summary>
+    public sealed record Species(string Name, ITreeGenerator Slim, ITreeGenerator Before, Dictionary<int, Block> Types, System.Func<Random, float> Size, bool PropRoots);
+
+    /// <summary>Every species with slim branches: size as before, joints, places to land, and chopping.</summary>
+    public static void RunAll(IEnumerable<Species> all, int n, List<string> failures)
+    {
+        Console.WriteLine("Slim branches on every species, compared with the same tree without them (before -> now). Landable: 6/16 or thicker, not upright, with room to stand. Reach: median distance of those from the trunk. Left: blocks still standing after chopping, trees within the axe's limit.");
+        Console.WriteLine();
+        Console.WriteLine("| Generator | Height | Crown | Blocks per tree | Solid leaf blocks | Branch blocks | Landable median / p10 | Reach | Joints in the way | ms per tree | Left median / p90 | Chopping time |");
+        Console.WriteLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        var rows = System.Threading.Tasks.Task.WhenAll(all.Select(s => System.Threading.Tasks.Task.Run(() =>
+        {
+            var problems = new List<string>();
+            var a = Grow(s.Name, s.Before, s.Types, s.Size, n, problems);
+            var b = Grow(s.Name, s.Slim, s.Types, s.Size, n, problems);
+            var ca = ChopCheck.Run(s.Before, s.Types, s.Size, n, s.PropRoots);
+            var cb = ChopCheck.Run(s.Slim, s.Types, s.Size, n, s.PropRoots);
+            if (Math.Abs(a.Height - b.Height) > Math.Max(1, a.Height / 20)) problems.Add($"{s.Name}: slim branches change the height from {a.Height} to {b.Height}");
+            if (Math.Abs(a.Crown - b.Crown) > Math.Max(1, a.Crown / 10)) problems.Add($"{s.Name}: slim branches change the crown from {a.Crown} to {b.Crown}");
+            if (b.Branches == 0) problems.Add($"{s.Name}: no slim branches");
+            if (cb.LogsLeftTrees > ca.LogsLeftTrees + n / 20 || cb.LeftP90 > Math.Max(10, ca.LeftP90 + 2)) problems.Add($"{s.Name}: chopping leaves {cb.LeftMedian:0.0}% / {cb.LeftP90:0.0}% of the tree standing ({ca.LeftMedian:0.0}% / {ca.LeftP90:0.0}% without slim branches), {cb.LogsLeftTrees} trees keep logs ({ca.LogsLeftTrees})");
+            return (row: $"| {s.Name} | {a.Height} -> {b.Height} | {a.Crown} -> {b.Crown} | {a.Blocks} -> {b.Blocks} | {a.SolidLeaves} -> {b.SolidLeaves} | {b.Branches} | {b.Landable} / {b.LandableP10} | {b.Reach:0.0} | {b.Steep} of {b.Joints} | {a.Ms:0.0} -> {b.Ms:0.0} | {ca.LeftMedian:0.0} / {ca.LeftP90:0.0} -> {cb.LeftMedian:0.0} / {cb.LeftP90:0.0} | {ca.Effort:0} -> {cb.Effort:0} |", problems);
+        }))).Result;
+        foreach (var (row, problems) in rows) { Console.WriteLine(row); failures.AddRange(problems); }
         Console.WriteLine();
     }
 
@@ -154,7 +202,7 @@ public static class BranchCheck
                 {
                     var pos = new BlockPos(x, y, z, 0);
                     var b = ba.GetBlock(pos);
-                    if (b.Id == 0 || b.BlockMaterial == EnumBlockMaterial.Leaves && b is not BlockTreeBranch) continue; // plain leaves aren't solid
+                    if (b.Id == 0 || b.BlockMaterial == EnumBlockMaterial.Leaves && b is not BlockTreeBranch && !b.Code.Path.StartsWith("leavesbranchy")) continue; // plain leaves aren't solid
                     foreach (var c in b.GetCollisionBoxes(ba, pos)) yield return (c, x, y, z);
                 }
     }

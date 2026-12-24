@@ -31,14 +31,14 @@ public class WillowGenerator : OwnTreeGenerator
     private static readonly float TypicalSize = Defaults.TypicalSizes["game:willow"] * Defaults.Vanilla["game:willow"].SizeMultiplier;
 
     /// <summary>Null if the game's willow can't be read (another mod's generator, or a renamed field).</summary>
-    public static WillowGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f)
+    public static WillowGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f, int[] branchIds = null)
     {
         if (original is not TreeGen || cfg?.treeBlocks == null) return null;
         var b = cfg.treeBlocks;
         // 1.22.x has no topLeavesBlockId, and no willow either; use branchy leaves where it is missing.
         int top = typeof(TreeGenBlocks).GetField("topLeavesBlockId")?.GetValue(b) is int t && t > 0 ? t : b.leavesBranchyBlockId;
         if (b.logBlockId <= 0 || b.leavesBlockId <= 0 || top <= 0) return null;
-        return new WillowGenerator(cfg, ForestFloorOf(original), heightScale, crownScale, b.logBlockId, b.leavesBlockId, top);
+        return new WillowGenerator(cfg, ForestFloorOf(original), heightScale, crownScale, b.logBlockId, b.leavesBlockId, top) { branchIds = branchIds };
     }
 
     /// <param name="topLeavesId">The branchy leaves the game puts on top of a willow crown.</param>
@@ -65,6 +65,12 @@ public class WillowGenerator : OwnTreeGenerator
             Put(lx * y, y, lz * y, Log);
             if (wide && y < Ht) { Put(lx * y + 1, y, lz * y, Log); Put(lx * y, y, lz * y + 1, Log); Put(lx * y + 1, y, lz * y + 1, Log); }
         }
+        SlimLimbs limbs = null;
+        if (HasSlimBranches)
+        {
+            limbs = new SlimLimbs(GameMath.Clamp(H / 12f, 0.5f, 1f));
+            limbs.AddTrunk(v.Blocks.Keys);
+        }
         float c = wide ? 1f : 0.5f;
         var T = new Vec3d(lx * Ht + c, Ht + 0.5, lz * Ht + c);
 
@@ -85,12 +91,14 @@ public class WillowGenerator : OwnTreeGenerator
             var A = new Vec3d(T.X + r * Math.Cos(az), Surface(r) - U(1, 2), T.Z + r * Math.Sin(az));
             var C = new Vec3d(T.X + (A.X - T.X) * 0.15, T.Y + (A.Y - T.Y) * 0.85, T.Z + (A.Z - T.Z) * 0.15);
             var prev = T;
+            var path = new List<Vec3d> { new(Math.Floor(lx * Ht) + 0.5, Ht + 0.5, Math.Floor(lz * Ht) + 0.5) };
             const int k = 40;
             for (int j = 1; j <= k; j++)
             {
                 double t = (double)j / k, u = 1 - t;
                 var q = new Vec3d(u * u * T.X + 2 * u * t * C.X + t * t * A.X, u * u * T.Y + 2 * u * t * C.Y + t * t * A.Y, u * u * T.Z + 2 * u * t * C.Z + t * t * A.Z);
-                Line(prev, q, t < logShare ? Log : Branchy);
+                if (limbs == null) Line(prev, q, t < logShare ? Log : Branchy);
+                path.Add(q);
                 prev = q;
                 limbPts.Add(q);
             }
@@ -99,10 +107,12 @@ public class WillowGenerator : OwnTreeGenerator
             {
                 double nx = prev.X + dx, nz = prev.Z + dz;
                 var q = new Vec3d(nx, Surface(Math.Sqrt((nx - T.X) * (nx - T.X) + (nz - T.Z) * (nz - T.Z))) - 2.2, nz);
-                Line(prev, q, Branchy);
+                if (limbs == null) Line(prev, q, Branchy);
+                path.Add(q);
                 prev = q;
                 limbPts.Add(q);
             }
+            limbs?.Add(path, 12, 6);
         }
 
         // Leaves through the top of the dome, twigs back to the nearest limb, and the hanging curtains.
@@ -113,11 +123,15 @@ public class WillowGenerator : OwnTreeGenerator
             double r = R * Math.Sqrt(rand.NextFloat()), a = U(0, GameMath.TWOPI);
             var p = new Vec3d(T.X + r * Math.Cos(a), Surface(r) - U(0, 1.6f), T.Z + r * Math.Sin(a));
             Put(p.X, p.Y, p.Z, Leaf);
-            if (rand.NextFloat() < 0.25f)
+            if (rand.NextFloat() < (limbs == null ? 0.25f : 0.12f)) // real twigs are in the way more than leaves
             {
                 Vec3d near = null; double best = double.MaxValue;
                 foreach (var q in limbPts) { double d = q.SquareDistanceTo(p); if (d < best) { best = d; near = q; } }
-                if (near != null && best < 16) Line(near, p, Branchy);
+                if (near != null && best < 16)
+                {
+                    if (limbs == null) Line(near, p, Branchy);
+                    else limbs.Add(new List<Vec3d> { near, p }, 4, 4);
+                }
             }
             if (r > R * 0.3 && rand.NextFloat() < 0.35f) hang.Add((p, r / R));
         }
@@ -135,6 +149,7 @@ public class WillowGenerator : OwnTreeGenerator
         foreach (var ((x, z), y) in top)
             if (v.Blocks[(x, y, z)] == Leaf) v.Blocks[(x, y, z)] = Branchy;
 
+        limbs?.PutInto(v.Blocks, Slim);
         return v.Blocks;
     }
 }

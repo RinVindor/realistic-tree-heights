@@ -106,7 +106,14 @@ public class ConiferGenerator : AddedTreeGenerator
                     if (px * px + pz * pz <= r * r * rib * rib) v.Put(x + 0.5, y, z + 0.5, Log);
                 }
         }
-        v.Put(c - 0.5, logTop + 1, c - 0.5, Branchy);
+        SlimLimbs limbs = null;
+        if (HasSlimBranches)
+        {
+            limbs = new SlimLimbs(1f);
+            limbs.AddTrunk(v.Blocks.Keys);
+            limbs.Add(new List<Vec3d> { new(c - 0.5, logTop + 0.5, c - 0.5), new(c - 0.5, logTop + 1.5, c - 0.5) }, 6, 6);
+        }
+        else v.Put(c - 0.5, logTop + 1, c - 0.5, Branchy);
         v.Put(c - 0.5, logTop + 2, c - 0.5, Leaf);
 
         // The crown's radius at height y: a little narrower at the bottom, widest low down, then narrowing.
@@ -130,6 +137,7 @@ public class ConiferGenerator : AddedTreeGenerator
                 for (int i = 0; i < n; i++) Branch(y + U(-0.8f, 0.8f), az + i * GameMath.TWOPI / n + U(-0.25f, 0.25f), Math.Max(1, r * U(0.75f, 1.12f)));
             }
         }
+        limbs?.PutInto(v.Blocks, Slim);
         return v.Blocks;
 
         // One branch: branchy leaves along its line, with a flat spray of leaves that narrows to the tip.
@@ -137,12 +145,14 @@ public class ConiferGenerator : AddedTreeGenerator
         {
             double cos = Math.Cos(a), sin = Math.Sin(a), from = Math.Max(0.5, TrunkRadius(y));
             double end = from + len;
+            var path = new List<Vec3d> { new(c + cos * Math.Max(0, from - 0.7), y, c + sin * Math.Max(0, from - 0.7)) };
             for (double d = from; d <= end; d += 0.5)
             {
                 double s = (d - from) / len;
                 double by = y + form.Rise * (d - from) - form.Droop * len * s * s;
                 double px = c + cos * d, pz = c + sin * d;
-                if (s < 0.75) v.Put(px, by, pz, Branchy);
+                if (limbs == null) { if (s < 0.75) v.Put(px, by, pz, Branchy); }
+                else if (s < 0.65) path.Add(new Vec3d(px, by, pz));
                 double w = Math.Max(s > 0.9 ? 0 : 1, (1 - s) * len * form.Spray);
                 if (s < 0.2) w = Math.Min(w, 1);
                 for (double o = -w; o <= w; o += 0.5)
@@ -151,6 +161,7 @@ public class ConiferGenerator : AddedTreeGenerator
                     if (Math.Abs(o) <= w * 0.6 && rand.NextFloat() < form.Fill * 0.5f) v.Put(px - sin * o, by + 1, pz + cos * o, Leaf);
                 }
             }
+            if (len > 1.5) limbs?.Add(path);
         }
 
         // An old giant sequoia: a few heavy limbs at uneven heights that turn up at the end, each with
@@ -166,22 +177,26 @@ public class ConiferGenerator : AddedTreeGenerator
                 double thick = len > 4 ? 0.55 : 0;
                 Vec3d last = new Vec3d(c + cos * Math.Max(0, from - 0.7), y, c + sin * Math.Max(0, from - 0.7));
                 int steps = Math.Max(2, (int)len);
+                var path = new List<Vec3d> { last };
                 for (int i = 1; i <= steps; i++)
                 {
                     double s = (double)i / steps, d = from + len * s, b = turn * s;
                     double by = y + len * (-0.15 * s + 0.45 * s * s);
                     var p = new Vec3d(c + Math.Cos(az + b) * d, by, c + Math.Sin(az + b) * d);
-                    v.Line(last, p, s <= thick ? Log : Branchy);
+                    if (limbs == null) v.Line(last, p, s <= thick ? Log : Branchy);
+                    path.Add(p);
                     last = p;
                     if (s > 0.35 && (i % 2 == 0 || i == steps)) Clump(p, GameMath.Clamp(len * 0.3, 1.5, 2.7) * U(0.8f, 1.15f));
                 }
+                limbs?.Add(path, 12, 6);
             }
             // The rounded top.
             for (int i = 0; i < 5; i++)
             {
                 double a = i * GameMath.TWOPI / 5 + U(0, 1), d = U(0.5f, 2f);
                 var p = new Vec3d(c + Math.Cos(a) * d, H - U(2f, 5f), c + Math.Sin(a) * d);
-                v.Line(new Vec3d(c, p.Y - 1, c), p, Branchy);
+                if (limbs == null) v.Line(new Vec3d(c, p.Y - 1, c), p, Branchy);
+                else limbs.Add(new List<Vec3d> { new(c - 0.5, Math.Min(p.Y - 1, logTop + 0.5), c - 0.5), p });
                 Clump(p, U(1.5f, 2.2f));
             }
         }

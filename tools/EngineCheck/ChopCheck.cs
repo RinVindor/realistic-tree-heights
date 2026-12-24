@@ -31,13 +31,14 @@ public static class ChopCheck
     public readonly record struct Result(int Trees, int Blocks, double LeftMedian, double LeftP90, int LogsLeftTrees, int OverLimit, double OverLeftMedian, double Effort, int OverLogsLeft);
 
     /// <summary>Block ids for one wood: 1 log, 2 / 3 unnumbered leaves / branchy leaves, 11-17 / 21-27 the numbered ones.</summary>
-    public static Dictionary<int, Block> Blocks(string vs, string wood)
+    public static Dictionary<int, Block> Blocks(string vs, string wood, string leafWood = null)
     {
         string dir = Path.Combine(vs, "assets/survival/blocktypes");
         var log = JObject.Parse(File.ReadAllText(Path.Combine(dir, "wood/woodtyped/log.json")));
         var leaves = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/normal.json")));
         var branchy = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/branchy.json")));
         if (MangroveWood.Woods.Contains(wood)) foreach (var file in new[] { log, leaves, branchy }) MangroveWood.AddTwins(file);
+        leafWood ??= wood; // the crimson king maple has maple logs with leaves of their own
         var d = new Dictionary<int, Block> { [0] = new Block { BlockId = 0, Code = new AssetLocation("air"), Replaceable = 9999, BlockMaterial = EnumBlockMaterial.Air } };
         void Add(int id, string code, JObject file, EnumBlockMaterial mat) => d[id] = new Block
         {
@@ -52,8 +53,8 @@ public static class ChopCheck
         for (int i = 0; i <= 7; i++)
         {
             string n = i == 0 ? "" : i.ToString();
-            Add(i == 0 ? 2 : 10 + i, $"leaves-grown{n}-{wood}", leaves, EnumBlockMaterial.Leaves);
-            Add(i == 0 ? 3 : 20 + i, $"leavesbranchy-grown{n}-{wood}", branchy, EnumBlockMaterial.Leaves);
+            Add(i == 0 ? 2 : 10 + i, $"leaves-grown{n}-{leafWood}", leaves, EnumBlockMaterial.Leaves);
+            Add(i == 0 ? 3 : 20 + i, $"leavesbranchy-grown{n}-{leafWood}", branchy, EnumBlockMaterial.Leaves);
         }
         return d;
     }
@@ -79,7 +80,8 @@ public static class ChopCheck
         b.leavesBranchyBlockId = Id(b.leavesBranchyBlockCode);
         var top = typeof(TreeGenBlocks).GetField("topLeavesBlockCode"); // 1.23 only
         if (top != null) typeof(TreeGenBlocks).GetField("topLeavesBlockId").SetValue(b, Id(top.GetValue(b) as AssetLocation));
-        int[] Numbered(int id) => Enumerable.Range(id == 2 ? 11 : 21, 7).ToArray();
+        if (b.trunkSegmentVariants != null) b.trunkSegmentBlockIds = b.trunkSegmentVariants.Select(_ => 1).ToArray();
+        int[] Numbered(int id) => id == 1 ? new[] { 1 } : Enumerable.Range(id == 2 ? 11 : 21, 7).ToArray();
         typeof(TreeGenBlocks).GetField("leavesByLevel", BindingFlags.NonPublic | BindingFlags.Instance)
             .SetValue(b, new[] { Numbered(b.leavesBlockId), Numbered(b.leavesBranchyBlockId) });
         b.blockIds.Clear();
@@ -136,7 +138,7 @@ public class BlockWorld : DispatchProxy
 
     private int At(int x, int y, int z) => Placed.TryGetValue((x, y, z), out int id) ? id : y <= 100 ? Ground : 0;
     private const int Ground = 99;
-    private static readonly Block ground = new() { BlockId = Ground, Code = new AssetLocation("soil"), Replaceable = 300, BlockMaterial = EnumBlockMaterial.Soil };
+    private static readonly Block ground = new() { BlockId = Ground, Code = new AssetLocation("soil"), Replaceable = 300, Fertility = 100, BlockMaterial = EnumBlockMaterial.Soil };
     private Block Type(int id) => id == Ground ? ground : Types[id];
 
     protected override object Invoke(MethodInfo m, object[] a)

@@ -53,7 +53,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
 | `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow and the English oak. `false` keeps vanilla shapes. |
-| `SlimBranches` | `true` | Give the English oak real, slim branches that players can stand on (below). Needs `RealisticShapes`. `false` grows it with logs and solid leaf blocks for limbs, as before 0.9.0. |
+| `SlimBranches` | `true` | Give trees real, slim branches that players can stand on (below). `false` grows limbs of logs and solid leaf blocks, as the game does. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 | `AddedTrees` | all `1.0` | How common each species the mod adds is, compared with the default. `2.0` is twice as likely, `0` never grows in new terrain. |
@@ -222,6 +222,20 @@ Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-gro
 (fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
 `Generators` and `CrownFactors` entries in the same way as the willow. The old English oak
 (`oldenglishoak`) keeps the game's generator.
+
+## Slim branches
+
+With `SlimBranches` on (the default), the limbs of every tree are slim wood, like a fruit tree's branches: up to 12/16 of a block
+at the trunk, down to 4/16 at the twigs, and set at an angle where the limb is. You can stand on them, walk along them and jump
+between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a willow keeps a
+solid layer on top). Heights, crowns and the places of the limbs stay the same. Thick branches drop firewood; thin ones drop
+sticks and sometimes a seed.
+
+- Trunks stay full logs. Where a tree splits into several spreading trunks (acacias, viney kapoks), those become heavy branches.
+- How many places there are to land differs a lot: a handful in a birch or pine, 10 to 35 in maples, larches, firs, ebony and
+  walnut, 50 in an English oak, more than 100 in the biggest kapoks and the giant sequoia (typical trees, in branches 6/16 or thicker).
+- Shrubs and the cypress, which has no limbs, are as in the game. The mangroves' prop roots stay logs.
+- Trees from other mods get slim branches too if their wood is in the game's list of woods.
 
 ## Added species
 

@@ -3,14 +3,17 @@
 
 A branch block draws one straight piece of wood from the middle of its own block to the middle of the block it grows
 from (its parent), which can be any of the 26 neighbours. src/TreeBranch.cs has the same sizes and directions, and
-works out what is solid. To give another wood slim branches, add it to WOODS and to a generator.
+works out what is solid. Another wood needs only a name in WOODS.
 
 Usage: python3 tools/gen_branches.py
 """
 import json, math
 from pathlib import Path
 
-WOODS = ["oak"]
+# Names shown in the game. The blocks themselves are made for every wood in the game's list, which src/MangroveWood.cs adds to.
+WOODS = {"oak": "Oak", "birch": "Birch", "maple": "Maple", "pine": "Pine", "acacia": "Acacia", "kapok": "Kapok", "baldcypress": "Bald cypress",
+         "larch": "Larch", "redwood": "Redwood", "ebony": "Ebony", "walnut": "Walnut", "purpleheart": "Purpleheart", "willow": "Willow",
+         "redmangrove": "Red mangrove", "blackmangrove": "Black mangrove"}
 SIZES = [12, 10, 8, 6, 4]  # sixteenths of a block
 OUT = Path(__file__).resolve().parent.parent / "assets/realistictreeheights"
 
@@ -61,7 +64,7 @@ def block():
         "class": "RealisticTreeHeights.TreeBranch",
         "behaviors": [{"name": "PushEventOnBlockBroken", "properties": {"eventName": "testForDecay"}}],
         "variantgroups": [
-            {"code": "wood", "states": WOODS},
+            {"code": "wood", "loadFromProperties": "game:block/wood"},
             {"code": "size", "states": [str(s) for s in SIZES]},
             {"code": "parent", "states": list(dirs)},
         ],
@@ -69,8 +72,9 @@ def block():
             "handbook": {"exclude": True},
             "asphyxiating": False,
             # The axe goes from thick to thin and never back, so it can't cross into the next tree's trunk.
+            # Grown logs have 3 (pine, larch, redwood, kapok, bald cypress) to 6, so no branch may have more than 3.
             "treeFellingGroupCode": "{wood}",
-            "treeFellingGroupSpreadIndexByType": {"*-12-*": 4, "*-10-*": 4, "*-8-*": 3, "*-6-*": 2, "*": 1},
+            "treeFellingGroupSpreadIndexByType": {**{k: 3 for k in thick}, "*-6-*": 2, "*": 1},
             "preventsDecay": True,
         },
         "shapeByType": {f"*-{name}": {"base": f"realistictreeheights:block/treebranch/{form}-{{size}}", **({"rotateY": turn} if turn else {})}
@@ -109,4 +113,4 @@ write(OUT / "blocktypes/treebranch.json", block())
 for s in SIZES:
     for f in FORMS:
         write(OUT / f"shapes/block/treebranch/{f}-{s}.json", shape(s, f))
-write(OUT / "lang/en.json", {f"block-treebranch-{w}-*": f"{w.capitalize()} branch" for w in WOODS})
+write(OUT / "lang/en.json", {f"block-treebranch-{w}-*": f"{name} branch" for w, name in WOODS.items()})

@@ -34,6 +34,14 @@ internal sealed class SlimLimbs
         foreach (var c in cells) pieces[c] = new Piece { Cell = new Vec3i(c.x, c.y, c.z), Trunk = true };
     }
 
+    /// <summary>Adds a limb whose thickness follows from its length: 6/16 to 12/16 where it starts, 4/16 or 6/16 at the tip.</summary>
+    public void Add(List<Vec3d> path)
+    {
+        double length = 0;
+        for (int i = 1; i < path.Count; i++) length += path[i].DistanceTo(path[i - 1]);
+        Add(path, GameMath.Clamp((int)(4 + length * 0.75), 6, 12), length >= 6 ? 6 : 4);
+    }
+
     /// <summary>Adds a limb along a path that starts in the trunk or at an earlier limb.</summary>
     /// <param name="thick">Size at the start, in sixteenths of a block.</param>
     /// <param name="thin">Size at the tip.</param>
@@ -88,19 +96,43 @@ internal sealed class SlimLimbs
     }
 
     /// <summary>Writes the branches into a tree's blocks, over leaves; kinds are first + the index in <see cref="BlockTreeBranch.Ids"/>.</summary>
+    public bool Has((int x, int y, int z) cell) => pieces.ContainsKey(cell);
+
+    /// <summary>
+    /// Places the branches from the trunk outwards. One that can't be placed (the tree grows against a cliff or another
+    /// tree) takes everything that grows from it away, so nothing hangs in the air.
+    /// </summary>
+    /// <param name="place">Gets the block's cell and its index in <see cref="BlockTreeBranch.Ids"/>; false if there is no room.</param>
+    public void Place(System.Func<(int x, int y, int z), int, bool> place)
+    {
+        var lost = new HashSet<Piece>();
+        foreach (var p in grown)
+            if (lost.Contains(p.Parent) || !place(Key(p.Cell), Index(p))) lost.Add(p);
+    }
+
+    private static int Index(Piece p) =>
+        p.Size * BlockTreeBranch.Directions.Length + BlockTreeBranch.DirectionOf(p.Parent.Cell.X - p.Cell.X, p.Parent.Cell.Y - p.Cell.Y, p.Parent.Cell.Z - p.Cell.Z);
+
     public void PutInto(Dictionary<(int x, int y, int z), int> blocks, int first)
     {
-        foreach (var p in grown)
-        {
-            var (c, o) = (p.Cell, p.Parent.Cell);
-            blocks[Key(c)] = first + p.Size * BlockTreeBranch.Directions.Length + BlockTreeBranch.DirectionOf(o.X - c.X, o.Y - c.Y, o.Z - c.Z);
-        }
+        foreach (var p in grown) blocks[Key(p.Cell)] = first + Index(p);
     }
 
     private Piece Nearest(Vec3d p)
     {
         Piece near = null;
         double best = double.MaxValue;
+        // Usually it is right beside the path.
+        var c = CellOf(p.X, p.Y, p.Z);
+        for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                {
+                    if (!pieces.TryGetValue((c.X + x, c.Y + y, c.Z + z), out var beside)) continue;
+                    double d = p.SquareDistanceTo(beside.Cell.X + 0.5, beside.Cell.Y + 0.5, beside.Cell.Z + 0.5);
+                    if (d < best) { best = d; near = beside; }
+                }
+        if (near != null) return near;
         foreach (var g in grown)
         {
             double d = p.SquareDistanceTo(g.Cell.X + 0.5, g.Cell.Y + 0.5, g.Cell.Z + 0.5);

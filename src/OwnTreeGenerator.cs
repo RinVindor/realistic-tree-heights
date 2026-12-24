@@ -28,6 +28,9 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     protected int[] branchIds;
     public bool HasSlimBranches => branchIds != null;
 
+    /// <summary>Grows the tree's limbs as slim branches from now on; null for logs and branchy leaves.</summary>
+    public void UseSlimBranches(int[] ids) => branchIds = ids;
+
     protected readonly TreeGenConfig config;
     private readonly ForestFloorSystem forestFloor;
     /// <summary>Height relative to the mod's default for this tree (from the config's height factor and GlobalMultiplier).</summary>
@@ -55,7 +58,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     }
 
     /// <summary>The game's forest floor system of a TreeGen, or null.</summary>
-    protected static ForestFloorSystem ForestFloorOf(ITreeGenerator gen) => forestFloorField?.GetValue(gen) as ForestFloorSystem;
+    internal static ForestFloorSystem ForestFloorOf(ITreeGenerator gen) => forestFloorField?.GetValue(gen) as ForestFloorSystem;
 
     /// <summary>Whether some logs are the tree's other log block (resin logs in pine), as often as the game places them.</summary>
     protected virtual bool PlacesOtherLogs => false;
@@ -83,6 +86,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         foreach (var kv in blocks) if (kv.Value == Log && kv.Key.y == 0) joined.Add(kv.Key);
         foreach (int kind in new[] { Log, Branchy })
         {
+            if (kind == Branchy) foreach (var kv in blocks) if (kv.Value >= Slim) joined.Add(kv.Key); // always joined to the trunk (SlimLimbs)
             var queue = new Queue<(int x, int y, int z)>(joined);
             while (queue.Count > 0)
             {
@@ -134,23 +138,18 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         numbered ??= NumberedLeaves(ba);
         var (leaves, branchy) = numbered[rand.NextInt(numbered.Length)];
 
-        bool floor = forestFloor != null && !treeGenParams.skipForestFloor && clearOutline != null && getOutline != null && createForestFloor != null;
-        short[] outline = null;
-        if (floor)
-        {
-            clearOutline.Invoke(forestFloor, null);
-            outline = getOutline.Invoke(forestFloor, null) as short[];
-        }
+        short[] outline = StartForestFloor(treeGenParams.skipForestFloor ? null : forestFloor);
 
         int otherLogId = PlacesOtherLogs ? config.treeBlocks.otherLogBlockId : 0;
         double otherLogChance = otherLogId > 0 ? treeGenParams.otherBlockChance * config.treeBlocks.otherLogChance : 0;
 
         var p = new BlockPos(pos.dimension);
+        var lost = branchIds == null ? null : BranchesWithoutRoom(ba, pos, blocks);
         foreach (var kv in blocks)
         {
             var (x, y, z) = kv.Key;
             p.Set(pos.X + x, pos.Y + 1 + y, pos.Z + z);
-            if (p.Y <= 0 || p.Y >= ba.MapSizeY) continue;
+            if (p.Y <= 0 || p.Y >= ba.MapSizeY || lost?.Contains(kv.Key) == true) continue;
             if (!CanPlace(ba, p, kv.Value == Log || kv.Value >= Slim)) continue;
             int log = otherLogChance > 0 && kv.Value == Log && rand.NextDouble() < otherLogChance ? otherLogId : logId;
             ba.SetBlock(kv.Value >= Slim ? branchIds[kv.Value - Slim] : kv.Value == Log ? log : kv.Value == Branchy ? branchy : leaves, p);
@@ -158,7 +157,59 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         }
 
         AfterPlacing(ba, pos, blocks, rand);
-        if (floor) createForestFloor.Invoke(forestFloor, new object[] { ba, config, pos, rand, treeGenParams.treesInChunkGenerated });
+        if (outline != null) FinishForestFloor(forestFloor, ba, config, pos, rand, treeGenParams.treesInChunkGenerated);
+    }
+
+    /// <summary>Slim branches that have no room, against a cliff or another tree, and all that grows from them: they would hang in the air.</summary>
+    private HashSet<(int x, int y, int z)> BranchesWithoutRoom(IBlockAccessor ba, BlockPos pos, Dictionary<(int x, int y, int z), int> blocks)
+    {
+        var fits = new Dictionary<(int x, int y, int z), bool>();
+        var lost = new HashSet<(int x, int y, int z)>();
+        var way = new List<(int x, int y, int z)>();
+        var p = new BlockPos(pos.dimension);
+        foreach (var kv in blocks)
+        {
+            // Back along the branch to a piece that is already known, or to the trunk.
+            way.Clear();
+            var at = kv.Key;
+            bool ok = true;
+            while (blocks.TryGetValue(at, out int kind) && kind >= Slim && !fits.TryGetValue(at, out ok))
+            {
+                way.Add(at);
+                ok = true;
+                var d = BlockTreeBranch.Directions[(kind - Slim) % BlockTreeBranch.Directions.Length];
+                at = (at.x + d.x, at.y + d.y, at.z + d.z);
+            }
+            for (int i = way.Count - 1; i >= 0; i--)
+            {
+                ok = ok && CanPlaceBranch(ba, p.Set(pos.X + way[i].x, pos.Y + 1 + way[i].y, pos.Z + way[i].z));
+                fits[way[i]] = ok;
+                if (!ok) lost.Add(way[i]);
+            }
+        }
+        return lost;
+    }
+
+    /// <summary>Clears the game's record of where a tree's blocks are and returns it; null if there is no forest floor to make.</summary>
+    internal static short[] StartForestFloor(ForestFloorSystem floor)
+    {
+        if (floor == null || clearOutline == null || getOutline == null || createForestFloor == null) return null;
+        clearOutline.Invoke(floor, null);
+        return getOutline.Invoke(floor, null) as short[];
+    }
+
+    internal static void FinishForestFloor(ForestFloorSystem floor, IBlockAccessor ba, TreeGenConfig config, BlockPos pos, IRandom rand, int treesInChunk)
+    {
+        if (floor != null) createForestFloor.Invoke(floor, new object[] { ba, config, pos, rand, treesInChunk });
+    }
+
+    /// <summary>Whether a branch can grow here: air, undergrowth or leaves.</summary>
+    internal static bool CanPlaceBranch(IBlockAccessor ba, BlockPos p)
+    {
+        int id = ba.GetBlockId(p);
+        if (id <= 0) return id == 0;
+        var b = ba.GetBlock(id);
+        return b != null && (b.Replaceable >= 6000 || b.BlockMaterial == EnumBlockMaterial.Leaves);
     }
 
     /// <summary>Air, plants and other replaceable blocks, and leaves (logs may replace those too).</summary>
@@ -174,7 +225,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     }
 
     // Same footprint the game's TreeGen marks, so the forest floor (litter, ferns) follows the crown.
-    private static void MarkOutline(short[] o, int dx, int dz)
+    internal static void MarkOutline(short[] o, int dx, int dz)
     {
         int zi = dz + 16, xi = dx + 16;
         if (zi <= 1 || zi >= 31 || xi <= 1 || xi >= 31) return;

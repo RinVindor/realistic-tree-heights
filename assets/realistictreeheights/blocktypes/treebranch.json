@@ -12,9 +12,7 @@
 	"variantgroups": [
 		{
 			"code": "wood",
-			"states": [
-				"oak"
-			]
+			"loadFromProperties": "game:block/wood"
 		},
 		{
 			"code": "size",
@@ -65,8 +63,8 @@
 		"asphyxiating": false,
 		"treeFellingGroupCode": "{wood}",
 		"treeFellingGroupSpreadIndexByType": {
-			"*-12-*": 4,
-			"*-10-*": 4,
+			"*-12-*": 3,
+			"*-10-*": 3,
 			"*-8-*": 3,
 			"*-6-*": 2,
 			"*": 1
