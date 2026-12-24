@@ -5,7 +5,7 @@ repo is organised for agents (ICM), how to set up your first session, and the bu
 
 ## Where am I
 
-Realistic Tree Heights, a server-side Vintage Story code mod (C#, .NET 10, Harmony). It makes trees grow
+Realistic Tree Heights, a Vintage Story code mod (C#, .NET 10, Harmony). Its code runs on the server; clients need it for the mangroves' textures and names. It makes trees grow
 to real height (1 block = 1 m) and, with its options on (the defaults):
 
 - `RealisticWidths`: wider crowns and trunks wider than one block for big species;
@@ -28,6 +28,8 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/OwnTreeGenerator.cs` | Base class for the mod's own generators (placing, forest floor) |
 | `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The willow and English oak generators |
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
+| `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
+| `src/MangroveWood.cs`, `assets/` | The mangroves' own wood: added to the game's wood files at start-up. Textures, shapes and names are **generated** by `tools/gen_wood.py` |
 | `src/Spacing.cs` | `CrownSpacing`: skips worldgen trees too close to an earlier one |
 | `tools/` | Python simulator and calibrators; `EngineCheck/` runs the game's real `TreeGen` code |
 | `tools/calibration.md` | Latest measured heights and widths |
@@ -56,7 +58,7 @@ can't build it. Things that are easy to get wrong here, worth checking first:
 - Changed defaults without a matching `SupersededDefaults` row never reach existing installs.
 - Worldgen cost: blocks per tree and per-tree time, since big trees slow world generation.
 - Trees are judged against real species (heights, crown widths, forest density); the sources and targets
-  are in the README and `tools/calibrate*.py`.
+  are in the README and `tools/targets.json`.
 
 Report findings as an issue or a PR comment rather than pushing to `main`.
 
@@ -66,7 +68,7 @@ Report findings as an issue or a PR comment rather than pushing to `main`.
 - Never use the old 1.23.0-pre3 install. Check against 1.22.7 and 1.23.0-pre4.
 - Never commit game DLLs or game assets.
 - When you change a default in `Generators`, `CrownFactors` or `TrunkDiameters`, add the old value to
-  `SupersededDefaults`.
+  `SupersededDefaults` and raise `CurrentConfigVersion`.
 - You can add files to the user's `VintagestoryData/Mods` folder but not delete them. Ask the user to
   remove old zips.
 - Work on a branch and deliver through a pull request.

@@ -5,7 +5,8 @@ is the why behind the code.
 
 ## How the patch works
 
-- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). Nothing runs on clients.
+- Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). No code runs on clients, but since 0.8.0 they need the mod for
+  the mangroves' textures, shapes and names (`side` Universal, `requiredOnClient`).
 - A Harmony **postfix on `TreeGeneratorsUtil.LoadTreeGenerators`** scales every generator right after the
   game builds them (worldgen start and `/wgen treegen reload`). A second pass at
   `EnumServerRunPhase.RunGame` catches generators that other mods register later.
@@ -83,12 +84,11 @@ is the why behind the code.
   1.1), and grows the hanging branches (branches[1], `gravityDrag` 2) from 30% out each limb, wider towards
   the tip (`branchWidthMultiplierEvolve` linear 3 from 0.3), at 1.3x vanilla length whatever the crown
   factor.
-- `tools/sim.py` doesn't model shapes, so the calibrators skip the willow; its factors are hand-set and
-  checked with EngineCheck.
+- `tools/sim.py` doesn't model shapes. EngineCheck does, so the willow's fallback factors are calibrated like the rest.
 
 ## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
 
-- No assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
+- The conifers have no assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
   `game:giantsequoia` after every `LoadTreeGenerators`, borrowing the blocks and forest floor of `redwoodpine`
   or `fir`. They sit in the `game` domain because `/wgen tree` only looks there.
 - Worldgen: a postfix on the internal `WgenTreeSupplier.LoadTrees` appends their `TreeVariant`s to
@@ -98,8 +98,22 @@ is the why behind the code.
   always comes out larger than `MaxSize`. Size 1 is a tree of `TypicalHeight`.
 - They grow whatever `RealisticShapes` says (there is no vanilla shape to go back to).
 - To add another conifer: one entry in `NewTrees.All`, plus `factors.json` (1.0) and `widths.json` (`crown` 1.0,
-  `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Rerunning the
-  calibrators doesn't print these entries, so keep them when pasting their JSON.
+  `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Calibrating
+  leaves these entries alone.
+
+## Mangroves (`src/MangroveGenerator.cs`, `src/MangroveCoast.cs`)
+
+- Entries in `NewTrees.All` with a `MangroveForm`. Every added species' form is a `TreeForm` that creates its own
+  `AddedTreeGenerator`, so a new kind of tree needs a form, a generator and an entry.
+- The game's tree pass skips ground with fertility 0. The sea floor and beaches are sand (0), lake beds are mostly
+  `muddygravel` (30), so vanilla never plants a tree in the sea. `MangroveCoast` is the mod's own Vegetation pass for the sea
+  coast; the red mangrove's `TreeVariant` (habitat Water) covers fresh water through the game's list. The game's own
+  water trees stop at 24 C. `CoastOnly` keeps the black mangrove out of that list.
+- `MangroveCoast` leaves a chunk at once if the region's `OceanMap` is 0 around it. It skips sandy beaches
+  (`BeachMap` over 0.5, as in `GenBlockLayers.GenBeach`) and asks `GenVegetationAndPatches.patchMod` (private, by reflection)
+  so nothing grows into story locations. 1.23 has a separate `SeedWorldgen`, read by reflection because 1.22 lacks it.
+- `OwnTreeGenerator.ShapeAt` lets a tree adapt to its place (water depth); `AfterPlacing` runs once its blocks are in.
+- EngineCheck's `MangroveCheck` grows them in a small sea; `ENGINECHECK_DUMP=<folder>` writes the blocks as CSV for drawing.
 
 ## Spacing (`CrownSpacing`)
 
@@ -126,16 +140,36 @@ is the why behind the code.
 The config file stores every default it was first written with (`Generators`, `CrownFactors`,
 `TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,
 add the old value to `SupersededDefaults` in `RealisticTreeHeightsModSystem.cs`: on load, a config value
-still equal to the old default is updated, and a value the player chose is kept. (0.2.2 shipped the willow
+still equal to the old default is updated, and a value the player chose is kept. This runs once per file
+(`ConfigVersion`), so raise `CurrentConfigVersion` too. (0.2.2 shipped the willow
 shape without this at first, and the user's world kept the old willow factors.)
 
 ## Data flow for the defaults
 
 ```
-calibrate.py  -> tools/factors.json --+
-                                      +--> gen_defaults.py --> src/Defaults.cs (generated, don't edit)
-calibrate_widths.py -> tools/widths.json -+
+targets.json --+
+               +--> EngineCheck calibrate --> sizes.json, factors.json, widths.json --> gen_defaults.py --> src/Defaults.cs
+game files   --+                                                                        (generated, don't edit)
 ```
 
-`tools/sim.py` is a Python port of `TreeGen.growBranch` used by the calibrators. `tools/EngineCheck`
+**Tree sizes.** Worldgen's size roll is MinSize to MaxSize plus a bonus of `SuitabilitySizeBonus` x (0.7 - suitability x
+weight / 100) / 0.7 (`WgenTreeSupplier.GetRandomGenForClimate`), so rare trees nearly always get the full bonus.
+`tools/sizes.json` holds the sizes that code gives, averaged over 1.22.7 and 1.23. Never assume a size formula in a tool: draw from it.
+
+`tools/sim.py` is a Python port of `TreeGen.growBranch` for quick experiments. `tools/EngineCheck`
 runs the real game code and is the source of truth when the two disagree.
+
+## Mangrove wood (`src/MangroveWood.cs`, `assets/`, `tools/gen_wood.py`)
+
+- A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
+  assets in memory. `worldproperties/block/wood.json` gets the two woods; most wood blocks follow from that list.
+- Files that name woods one by one (40 in 1.22.7, 80 in 1.23.0-pre4) get a mangrove entry wherever they name **ebony**, by rule:
+  object keys, texts in lists, creative stacks, and `|ebony|` in `@` regular expressions. That avoids a set of JSON patches per game version.
+  Only the game's own domain is edited. Skipped: clutter, clothes, loot, and the maps where ebony's value doesn't suit (`SkippedMaps`).
+- Entries go **before** ebony's, because in `...ByType` maps the first match wins.
+- The blocks are in the `game` domain (`game:log-grown-redmangrove-ud`), as those files are. Textures must exist at the
+  paths ebony or purpleheart has in the client install (`assets/survival/textures`); check that on a new game version. The server install has no textures.
+- `tools/gen_wood.py` draws the textures from scratch (never copy the game's art) and takes the name keys from both versions' `en.json`.
+- `NewTrees.Species.Wood` names the wood; `WithOwnWood` falls back to the source tree's blocks with a warning if the blocks are missing.
+- Tannin: `assets/realistictreeheights/recipes/barrel/mangrovetannin.json`, a copy of the oak recipes' amounts.
+- To give a conifer its own wood: add it to `Woods` and `gen_wood.py` (needle leaves need their own drawing and `treeType`), and set `Wood`.

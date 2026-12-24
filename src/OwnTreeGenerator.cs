@@ -57,6 +57,15 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     /// <summary>Block offsets from the base (y 0 = first block above the ground) and their kind.</summary>
     internal abstract Dictionary<(int x, int y, int z), int> Shape(float size, IRandom rand);
 
+    /// <summary>The tree for a place in the world; only a tree that adapts to its place (a mangrove in water) needs its own.</summary>
+    protected virtual Dictionary<(int x, int y, int z), int> ShapeAt(IBlockAccessor ba, BlockPos pos, float size, IRandom rand) => Shape(size, rand);
+
+    /// <summary>Whether logs may take the place of water plants and other undergrowth.</summary>
+    protected virtual bool LogsReplacePlants => false;
+
+    /// <summary>Called when the tree's blocks are placed.</summary>
+    protected virtual void AfterPlacing(IBlockAccessor ba, BlockPos pos, Dictionary<(int x, int y, int z), int> blocks, IRandom rand) { }
+
     /// <summary>
     /// Makes the tree fell in one piece. The axe goes from block to touching block (diagonals count), and never from
     /// leaves back to branchy leaves or from either back to logs. So a log that isn't joined to the trunk by logs
@@ -114,7 +123,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     public void GrowTree(IBlockAccessor ba, BlockPos pos, TreeGenParams treeGenParams, IRandom rand)
     {
         float size = treeGenParams.size * config.sizeMultiplier + config.sizeVar.nextFloat(1f, rand);
-        var blocks = Shape(size, rand);
+        var blocks = ShapeAt(ba, pos, size, rand);
         JoinToTrunk(blocks);
         numbered ??= NumberedLeaves(ba);
         var (leaves, branchy) = numbered[rand.NextInt(numbered.Length)];
@@ -142,11 +151,12 @@ public abstract class OwnTreeGenerator : ITreeGenerator
             if (outline != null) MarkOutline(outline, x, z);
         }
 
+        AfterPlacing(ba, pos, blocks, rand);
         if (floor) createForestFloor.Invoke(forestFloor, new object[] { ba, config, pos, rand, treeGenParams.treesInChunkGenerated });
     }
 
     /// <summary>Air, plants and other replaceable blocks, and leaves (logs may replace those too).</summary>
-    private static bool CanPlace(IBlockAccessor ba, BlockPos p, bool log)
+    protected bool CanPlace(IBlockAccessor ba, BlockPos p, bool log)
     {
         int id = ba.GetBlockId(p);
         if (id == 0) return true;
@@ -154,7 +164,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         var b = ba.GetBlock(id);
         if (b == null) return false;
         if (b.Replaceable >= 6000) return true;
-        return log && b.BlockMaterial == EnumBlockMaterial.Leaves;
+        return log && (b.BlockMaterial == EnumBlockMaterial.Leaves || LogsReplacePlants && b.BlockMaterial == EnumBlockMaterial.Plant);
     }
 
     // Same footprint the game's TreeGen marks, so the forest floor (litter, ferns) follows the crown.

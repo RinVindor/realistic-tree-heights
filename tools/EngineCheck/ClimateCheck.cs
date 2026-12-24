@@ -17,17 +17,16 @@ using Vintagestory.ServerMods.NoObf;
 /// </summary>
 public static class ClimateCheck
 {
-    private const int SeaLevel = 110, WorldHeight = 256, Picks = 20000;
+    public const int SeaLevel = 110, WorldHeight = 256;
+    private const int Picks = 20000;
 
-    public static void Run(string vs, JObject props, List<string> failures)
+    /// <summary>The game's tree picker with these variants in its list, and the (empty) generators it answers with.</summary>
+    public static (WgenTreeSupplier supplier, Vintagestory.API.Datastructures.OrderedDictionary<AssetLocation, ITreeGenerator> registry) Supplier(TreeVariant[] all)
     {
         TerraGenConfig.seaLevel = SeaLevel;
         var registry = new Vintagestory.API.Datastructures.OrderedDictionary<AssetLocation, ITreeGenerator>();
         var api = Stub.Of<ICoreServerAPI>(m => m == "get_World" ? Stub.Of<IServerWorldAccessor>(w => w == "get_TreeGenerators" ? registry : null)
             : m == "get_WorldManager" ? Stub.Of<IWorldManagerAPI>(w => w == "get_MapSizeY" ? WorldHeight : null) : null);
-
-        var game = props["treegens"].Select(t => t.ToObject<TreeVariant>()).ToList();
-        var all = game.Concat(NewTrees.Variants(_ => 1f)).ToArray();
         foreach (var t in all) registry[t.Generator] = Stub.Of<ITreeGenerator>(_ => null);
 
         var supplier = (WgenTreeSupplier)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WgenTreeSupplier));
@@ -39,20 +38,31 @@ public static class ClimateCheck
         Set(supplier, "treeGenProps", new TreeGenProperties { TreeGens = all, vinesMinRain = 0.5f, vinesMinTemp = 15 });
         Set(supplier, "worldheight", (float)WorldHeight);
         Set(supplier, "distances", new Dictionary<TreeVariant, float>());
+        return (supplier, registry);
+    }
+
+    public static void Run(string vs, JObject props, List<string> failures)
+    {
+        var game = props["treegens"].Select(t => t.ToObject<TreeVariant>()).ToList();
+        var all = game.Concat(NewTrees.Variants(_ => 1f)).ToArray();
+        var (supplier, registry) = Supplier(all);
 
         Console.WriteLine($"The added species in worldgen: share of the trees the game's own code picks in dense forest ({Picks} picks per row; world 256 high, sea level 110).");
         Console.WriteLine();
         Console.WriteLine("| Climate (at ground level) | " + string.Join(" | ", NewTrees.All.Select(s => s.Code.Substring(5))) + " | Most common game trees |");
         Console.WriteLine("| --- | " + string.Join(" | ", NewTrees.All.Select(_ => "---")) + " | --- |");
-        foreach (var (label, temp, rain, y, expect) in new (string, int, int, int, string[])[]
+        foreach (var (label, temp, rain, y, expect, water) in new (string, int, int, int, string[], bool)[]
         {
-            ("Warm, very wet lowland (14 C, rain 215)", 14, 215, 122, new[] { "game:sugi" }),
-            ("Mild, wet hills (12 C, rain 180)", 12, 180, 140, new[] { "game:sugi", "game:hinoki", "game:momifir" }),
-            ("Cool, moderately wet mountainside (9 C, rain 140)", 9, 140, 160, new[] { "game:giantsequoia" }),
-            ("Temperate lowland (10 C, rain 120)", 10, 120, 116, new string[0]),
-            ("Taiga (-6 C, rain 140)", -6, 140, 125, null),
-            ("Dry steppe (12 C, rain 60)", 12, 60, 125, null),
-            ("Tropics (30 C, rain 220)", 30, 220, 125, null),
+            ("Warm, very wet lowland (14 C, rain 215)", 14, 215, 122, new[] { "game:sugi" }, false),
+            ("Mild, wet hills (12 C, rain 180)", 12, 180, 140, new[] { "game:sugi", "game:hinoki", "game:momifir" }, false),
+            ("Cool, moderately wet mountainside (9 C, rain 140)", 9, 140, 160, new[] { "game:giantsequoia" }, false),
+            ("Temperate lowland (10 C, rain 120)", 10, 120, 116, new string[0], false),
+            ("Taiga (-6 C, rain 140)", -6, 140, 125, null, false),
+            ("Dry steppe (12 C, rain 60)", 12, 60, 125, null, false),
+            ("Tropics (30 C, rain 220)", 30, 220, 125, null, false),
+            ("Shallow water in the tropics (28 C, rain 200)", 28, 200, 110, new[] { "game:redmangrove" }, true),
+            ("Shallow water, temperate (12 C, rain 200)", 12, 200, 110, null, true),
+            ("Mountain lake in the tropics (28 C, rain 200)", 28, 200, 150, null, true),
         })
         {
             // The climate map holds sea level values that the game adjusts for height: search the ones that give this ground climate.
@@ -64,7 +74,7 @@ public static class ClimateCheck
             int total = 0;
             for (int i = 0; i < Picks; i++)
             {
-                var picked = supplier.GetRandomGenForClimate(rnd, all, t << 16 | r << 8, 210, y, false);
+                var picked = supplier.GetRandomGenForClimate(rnd, all, t << 16 | r << 8, 210, y, water);
                 if (picked == null) continue;
                 string code = registry.First(kv => ReferenceEquals(kv.Value, picked.treeGen)).Key.ToString();
                 count[code] = count.TryGetValue(code, out int c) ? c + 1 : 1;

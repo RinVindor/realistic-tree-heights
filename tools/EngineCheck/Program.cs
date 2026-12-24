@@ -13,11 +13,17 @@ using Vintagestory.API.Server;
 using Vintagestory.ServerMods;
 using Vintagestory.ServerMods.NoObf;
 
-string vs = args[0];
+string vs = args[0]; // usage: <game folder> [trees per generator] [calibrate [more game folders]]
 int n = args.Length > 1 ? int.Parse(args[1]) : 200;
 string wg = Path.Combine(vs, "assets/survival/worldgen");
 var props = JObject.Parse(File.ReadAllText(Path.Combine(wg, "treengenproperties.json")));
-var entries = props["treegens"].Concat(props["shrubgens"]).ToList();
+
+string tools = ToolsDir();
+bool calibrate = args.Contains("calibrate");
+// Calibrating measures the sizes afresh, over every game version given (for example 1.22.7 and 1.23).
+var sizes = calibrate
+    ? Sizes.Average(args.Where(a => Directory.Exists(a)).Select(a => Sizes.Measure(JObject.Parse(File.ReadAllText(Path.Combine(a, "assets/survival/worldgen/treengenproperties.json"))), 1000000)))
+    : Sizes.Load(Path.Combine(tools, "sizes.json"));
 
 var modType = typeof(RealisticTreeHeightsModSystem);
 void SetStatic(string name, object v) => modType.GetField(name, BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, v);
@@ -27,26 +33,33 @@ SetStatic("log", ConsoleLogger.Create());
 SetStatic("factors", Defaults.Factors.ToDictionary(k => new AssetLocation(k.Key).ToString(), k => k.Value));
 SetStatic("crownFactors", Defaults.CrownFactors.ToDictionary(k => new AssetLocation(k.Key).ToString(), k => k.Value));
 SetStatic("trunkDiameters", Defaults.TrunkDiameters.ToDictionary(k => new AssetLocation(k.Key).ToString(), k => k.Value));
+if (calibrate)
+{
+    sizes.Save(Path.Combine(tools, "sizes.json"));
+    Calibration.Run(tools, Path.Combine(wg, "treegen"), sizes, n, Load, (c, name) => Measure(c, name, sizes, n));
+    return 0;
+}
 var widthRows = new List<string>();
 
+var medians = new Dictionary<string, int>();
+var crownMedians = new Dictionary<string, int>();
 Console.WriteLine("| Generator | Vanilla median / p90 / max | Scaled median / p90 / max | Blocks vanilla -> scaled |");
 Console.WriteLine("| --- | --- | --- | --- |");
 foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").OrderBy(f => f))
 {
     string name = Path.GetFileNameWithoutExtension(file);
-    var entry = entries.FirstOrDefault(e => (string)e["Generator"] == name);
-    if (name == "oldenglishoak") entry = entries.Where(e => (string)e["Generator"] == name).Last();
-    float mn = entry?["MinSize"]?.Value<float>() ?? 0.2f, mx = entry?["MaxSize"]?.Value<float>() ?? 1f, bon = entry?["SuitabilitySizeBonus"]?.Value<float>() ?? 0.5f;
 
-    var v = Measure(Load(file), name, mn, mx, bon, n);
+    var v = Measure(Load(file), name, sizes, n);
     var c = Load(file);
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     modType.GetMethod("ShapeBeforeWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
-    var s = Measure(c, name, mn, mx, bon, n);
+    var s = Measure(c, name, sizes, n);
     Console.WriteLine($"| {name} | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
     modType.GetMethod("ApplyWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     modType.GetMethod("ShapeAfterWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
-    var w = Measure(c, name, mn, mx, bon, n);
+    var w = Measure(c, name, sizes, n);
+    medians[name] = w.med;
+    if (name != "englishoak" && name != "willow") crownMedians[name] = w.crown;
     widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {w.core} | {s.blocks} -> {w.blocks} |");
 }
 Console.WriteLine();
@@ -70,8 +83,6 @@ foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenC
     string file = Path.Combine(wg, "treegen", name + ".json");
     if (!File.Exists(file)) continue;
     var oc = Load(file);
-    var entry = entries.FirstOrDefault(e => (string)e["Generator"] == name);
-    float mn = entry?["MinSize"]?.Value<float>() ?? 0.2f, mx = entry?["MaxSize"]?.Value<float>() ?? 1f, bon = entry?["SuitabilitySizeBonus"]?.Value<float>() ?? 0.5f;
     var ffs0 = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
     var own = create(new TreeGen(oc, 0, ffs0), oc);
     var hs = new List<int>(); var cs = new List<int>(); var bs = new List<int>(); var ls = new List<int>();
@@ -79,13 +90,14 @@ foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenC
     var sw = System.Diagnostics.Stopwatch.StartNew();
     for (int i = 0; i < n; i++)
     {
-        float size = mn + (float)rnd.NextDouble() * (mx - mn) + bon * (float)Math.Pow(rnd.NextDouble(), 2);
+        float size = sizes.Draw(name, rnd);
         var world = FakeWorld.Create();
         own.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
         var fw = (FakeWorld)(object)world;
         hs.Add(fw.MaxY - 100); bs.Add(fw.Count); cs.Add(Math.Max(fw.MaxX - fw.MinX, fw.MaxZ - fw.MinZ) + 1); ls.Add(fw.LogsAt(101));
     }
     hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
+    crownMedians[name] = cs[n / 2];
     ownRows.Add($"| {name} (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
 }
 // The species the mod adds (NewTrees), at the sizes its own worldgen entries give.
@@ -139,24 +151,55 @@ var failures = new List<string>();
         ITreeGenerator gen = new TreeGen(c, 0, ffs);
         if (create != null) gen = create(gen, c);
         string label = name + (create != null ? " (mod generator)" : " (game, unscaled)");
-        var r = ChopCheck.Run(gen, types, q => 0.2f + (float)q.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(q.NextDouble(), 2), Math.Min(n, 200));
+        var r = ChopCheck.Run(gen, types, q => sizes.Draw(name, q), Math.Min(n, 200));
         Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
         if (create != null && (r.LogsLeftTrees > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90))
             failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees} trees keep logs above the stump, limit 0");
     }
     foreach (var sp in NewTrees.All)
     {
-        var types = ChopCheck.Blocks(vs, sp.Source == "game:fir" ? "pine" : "redwood");
+        var types = ChopCheck.Blocks(vs, sp.Wood ?? (sp.Source == "game:fir" ? "pine" : sp.Source == "game:redwoodpine" ? "redwood" : sp.Source.Substring(5)));
         var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
+        if (sp.OwnBlocks() is { } ownBlocks) c.treeBlocks = ownBlocks;
         ChopCheck.Resolve(c, types);
         c.treeBlocks.otherLogBlockId = 0; // a resin log fells like a plain one, and isn't among these blocks
         string label = sp.Code.Substring(5) + " (added species)";
-        var r = ChopCheck.Run(NewTree(sp, c), types, q => NewTreeSize(sp, q), Math.Min(n, 200));
+        var r = ChopCheck.Run(NewTree(sp, c), types, q => NewTreeSize(sp, q), Math.Min(n, 200), sp.Form is MangroveForm { PropRoots: true });
         Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
         if (r.LogsLeftTrees > 0 || r.OverLogsLeft > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90)
             failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees + r.OverLogsLeft} trees keep logs above the stump, limit 0");
     }
     Console.WriteLine();
+}
+
+// Heights: the median tree must still be close to its real-life target (tools/targets.json).
+foreach (var (name, target) in Calibration.Targets(tools).height)
+{
+    if (!medians.TryGetValue(name, out int median)) continue;
+    if (Math.Abs(median - target) > Math.Max(1.5, 0.1 * target)) failures.Add($"{name}: median height {median}, target {target}");
+}
+// Sizes: tools/sizes.json must match what this game version gives, or the heights above mean nothing. Versions
+// differ in spawn weights (river birch, Norway maple), so allow for that.
+foreach (var (name, p) in Sizes.Measure(props, 300000).All)
+    if (Math.Abs(p[50] / sizes.Median(name) - 1) > 0.2) failures.Add($"{name}: the game's median size is {p[50]:0.00}, tools/sizes.json has {sizes.Median(name):0.00}; recalibrate");
+
+// Crown widths used for spacing: must match what the trees really grow (ownRows covers the oak and willow).
+foreach (var (name, crown) in crownMedians)
+    if (Defaults.CrownWidths.TryGetValue("game:" + name, out float used) && Math.Abs(used - crown) > Math.Max(2, 0.15 * crown))
+        failures.Add($"{name}: crown {crown} blocks wide, but spacing uses {used} (crownWidth in tools/widths.json)");
+
+// An existing config file: old defaults are replaced once, the player's own values and later choices stay.
+{
+    var old = new TreeHeightConfig { ConfigVersion = 0 };
+    old.Generators["game:walnut"] = 2.26f; old.Generators["game:larch"] = 1.23f;
+    var api = Stub.Of<ICoreServerAPI>(m => m == "get_Logger" ? ConsoleLogger.Create() : null);
+    var update = modType.GetMethod("UpdateConfig", BindingFlags.NonPublic | BindingFlags.Static);
+    update.Invoke(null, new object[] { api, old });
+    if (old.Generators["game:walnut"] != Defaults.Factors["game:walnut"]) failures.Add("An old default in a config file isn't updated");
+    if (old.Generators["game:larch"] != 1.23f) failures.Add("A player's own config value is overwritten");
+    old.Generators["game:walnut"] = 2.26f;
+    update.Invoke(null, new object[] { api, old });
+    if (old.Generators["game:walnut"] != 2.26f) failures.Add("A config file is updated more than once");
 }
 
 // The added species in worldgen: the Harmony postfix's target must exist, and the game's own picker must choose
@@ -165,6 +208,9 @@ var failures = new List<string>();
     if (HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees") == null) failures.Add("WgenTreeSupplier.LoadTrees not found: the added species would never spawn");
     ClimateCheck.Run(vs, props, failures);
 }
+
+// Mangroves standing in water on a sloping bottom.
+MangroveCheck.Run(vs, sp => NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"))), failures);
 
 // Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
 // dense temperate forest laid out the way the game does it (random spots per 32x32 chunk) should thin out
@@ -196,9 +242,8 @@ var failures = new List<string>();
                 for (int i = 0; i < count; i++)
                 {
                     int x = cx * 32 + rnd.Next(32), z = cz * 32 + rnd.Next(32);
-                    string gen = "game:" + mix[rnd.Next(mix.Length)];
-                    float size = 0.2f + (float)rnd.NextDouble() * 0.8f + 0.5f * (float)Math.Pow(rnd.NextDouble(), 2);
-                    float r = Spacing.Radius(gen, size);
+                    string gen = mix[rnd.Next(mix.Length)];
+                    float r = Spacing.Radius("game:" + gen, sizes.Draw(gen, rnd));
                     if (Spacing.TryReserve(x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
                 }
             }
@@ -231,22 +276,28 @@ var failures = new List<string>();
 foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("scotspine", 1.3f, 0.044f), ("redwoodpine", 1.82f, 0.03f) })
 {
     string file = Path.Combine(wg, "treegen", name + ".json");
-    var entry = entries.First(e => (string)e["Generator"] == name);
-    float mn = entry["MinSize"]?.Value<float>() ?? 0.2f, mx = entry["MaxSize"]?.Value<float>() ?? 1f, bon = entry["SuitabilitySizeBonus"]?.Value<float>() ?? 0.5f;
     var c = Load(file); c.sizeMultiplier = sizeMul; foreach (var t in c.trunks) t.widthloss = loss;
-    var v = Measure(c, name, mn, mx, bon, n);
+    var v = Measure(c, name, sizes, n);
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
-    var s = Measure(c, name, mn, mx, bon, n);
+    var s = Measure(c, name, sizes, n);
     Console.WriteLine($"| {name} (other mod: sizeMultiplier {sizeMul}, widthloss {loss}) | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
 }
 
 foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);
 return failures.Count == 0 ? 0 : 1;
 
-static ConiferGenerator NewTree(NewTrees.Species sp, TreeGenConfig source) =>
-    ConiferGenerator.TryCreate(sp.Form, new TreeGen(source, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), source, 1f);
+static AddedTreeGenerator NewTree(NewTrees.Species sp, TreeGenConfig source) =>
+    sp.Form.Create(new TreeGen(source, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), source, 1f);
 
 static float NewTreeSize(NewTrees.Species sp, Random rnd) => sp.Climate.MinSize + (float)rnd.NextDouble() * (sp.Climate.MaxSize - sp.Climate.MinSize);
+
+// The repo's tools folder: the one above this project, wherever it is run from.
+static string ToolsDir()
+{
+    var d = new DirectoryInfo(AppContext.BaseDirectory);
+    while (d != null && !File.Exists(Path.Combine(d.FullName, "targets.json"))) d = d.Parent;
+    return d?.FullName ?? throw new FileNotFoundException("targets.json not found above " + AppContext.BaseDirectory);
+}
 
 static TreeGenConfig Load(string file)
 {
@@ -261,7 +312,7 @@ static TreeGenConfig Load(string file)
     return c;
 }
 
-static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseMax, string core) Measure(TreeGenConfig c, string name, float mn, float mx, float bon, int n)
+static Measured Measure(TreeGenConfig c, string name, Sizes sizes, int n)
 {
     var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
     var gen = new TreeGen(c, 0, ffs);
@@ -271,7 +322,7 @@ static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseM
     var heights = new List<int>(); var blocks = new List<int>(); var crowns = new List<int>(); var bases = new List<int>();
     for (int i = 0; i < n; i++)
     {
-        float size = mn + (float)rnd.NextDouble() * (mx - mn) + bon * (float)Math.Pow(rnd.NextDouble(), 2);
+        float size = sizes.Draw(name, rnd);
         var world = FakeWorld.Create();
         gen.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size, skipForestFloor = true }, new NormalRandom(i + 1));
         var fw = (FakeWorld)(object)world;
@@ -285,7 +336,7 @@ static (int med, int p90, int max, int blocks, int crown, int baseMed, int baseM
     coreShares.Sort();
     string core = coreShares.Count == 0 ? "-" : $"{100 * coreShares.Count / n}% of trees, {coreShares[coreShares.Count / 2]:P0} up";
     heights.Sort(); blocks.Sort(); crowns.Sort(); bases.Sort();
-    return (heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1], core);
+    return new Measured(heights[n / 2], heights[n * 9 / 10], heights[^1], blocks[n / 2], crowns[n / 2], bases[n / 2], bases[^1], core);
 }
 
 /// <summary>Prints warnings and errors; ignores everything else.</summary>

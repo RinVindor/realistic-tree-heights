@@ -75,6 +75,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
                 postfix: new HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
         }
 
+        // Mangroves in the sea: the game's tree pass doesn't plant on sand.
+        if (Abundance(MangroveCoast.Red) > 0 || Abundance(MangroveCoast.Black) > 0) new MangroveCoast(api, Abundance);
+
         // Catch generators that other mods register on their own, after vanilla loading.
         api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, AfterLoadTreeGenerators);
     }
@@ -284,20 +287,35 @@ public class RealisticTreeHeightsModSystem : ModSystem
             sapi.World.TreeGenerators.TryGetValue(new AssetLocation(s.Source), out var source);
             if (sapi.World.TreeGenerators.TryGetValue(key, out var existing))
             {
-                if (existing is not ConiferGenerator mine) continue; // another mod already has a tree by this name
+                if (existing is not AddedTreeGenerator mine) continue; // another mod already has a tree by this name
                 if (ReferenceEquals(mine.Source, source)) continue;
             }
             float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, s.Code);
             float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, s.Code) : 1f;
-            var own = source is TreeGen ? ConiferGenerator.TryCreate(s.Form, source, configField.GetValue(source) as TreeGenConfig, scale, crown) : null;
+            var own = source is TreeGen ? s.Form.Create(source, WithOwnWood(s, configField.GetValue(source) as TreeGenConfig), scale, crown) : null;
             if (own == null)
             {
-                log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, which it takes its wood from.", s.Code, s.Source);
+                log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, the game's tree it is based on.", s.Code, s.Source);
                 continue;
             }
             sapi.World.TreeGenerators[key] = own;
             if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: added (about {1:0} m typical)", s.Code, s.Form.TypicalHeight * scale);
         }
+    }
+
+    /// <summary>The config with a species' own blocks in place of the source tree's, or the config itself if it has none.</summary>
+    private static TreeGenConfig WithOwnWood(NewTrees.Species s, TreeGenConfig cfg)
+    {
+        var blocks = s.OwnBlocks();
+        if (blocks == null || cfg == null) return cfg;
+        foreach (var code in new[] { blocks.logBlockCode, blocks.leavesBlockCode, blocks.leavesBranchyBlockCode })
+            if (sapi.World.GetBlock(code) == null)
+            {
+                log.Warning("[RealisticTreeHeights] {0}: block {1} is missing, using the wood of {2}.", s.Code, code, s.Source);
+                return cfg;
+            }
+        blocks.ResolveBlockNames(sapi, s.Code);
+        return new TreeGenConfig { treeBlocks = blocks, Treetype = cfg.Treetype };
     }
 
     /// <summary>Harmony postfix on WgenTreeSupplier.LoadTrees: adds the mod's species to the trees worldgen picks from.</summary>
@@ -307,7 +325,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
         {
             if (sapi == null || ___treeGenProps?.TreeGens == null) return;
             var added = NewTrees.Variants(Abundance);
-            added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not ConiferGenerator);
+            added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not AddedTreeGenerator);
             var all = new List<TreeVariant>(___treeGenProps.TreeGens);
             all.AddRange(added);
             ___treeGenProps.TreeGens = all.ToArray();
@@ -456,14 +474,65 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// <summary>
     /// Defaults that a newer version replaced: (config table, generator, old default). The config file
     /// holds every default it was first written with, so without this a changed default would never
-    /// reach an existing install. A value still equal to its old default is updated; a value the player
-    /// set themselves is kept. Add a row here whenever a default in factors.json or widths.json changes.
+    /// reach an existing install. A value still equal to its old default is updated, once per config file (see
+    /// <see cref="TreeHeightConfig.ConfigVersion"/>); a value the player set themselves is kept. Raise
+    /// <see cref="CurrentConfigVersion"/> and add a row here whenever a default in factors.json or widths.json changes.
     /// </summary>
     private static readonly (string table, string key, float old)[] SupersededDefaults =
     {
         ("Generators", "game:willow", 2.48f),   // 0.2.2: willow reshaped, height factor 1.5
         ("CrownFactors", "game:willow", 1.62f), // 0.2.2: crown factor 2.5
+        // 0.6.0: recalibrated to the sizes worldgen really gives.
+        ("Generators", "game:acacia", 1.89f),
+        ("Generators", "game:baldcypress", 2.3f),
+        ("Generators", "game:baldcypressswamp", 2.41f),
+        ("Generators", "game:bristleconepine", 1.4f),
+        ("Generators", "game:crimsonkingmaple", 1.74f),
+        ("Generators", "game:deadacacia", 1.89f),
+        ("Generators", "game:deadkapok", 2.5f),
+        ("Generators", "game:deepforestlarch", 2.51f),
+        ("Generators", "game:ebony", 2.28f),
+        ("Generators", "game:englishoak", 2.7f),
+        ("Generators", "game:fir", 2.86f),
+        ("Generators", "game:greenspirecypress", 3.8f),
+        ("Generators", "game:himalayanbirch", 4.31f),
+        ("Generators", "game:japanesemaple", 1.48f),
+        ("Generators", "game:kapok", 8.61f),
+        ("Generators", "game:larch", 2.97f),
+        ("Generators", "game:largekapok", 2.83f),
+        ("Generators", "game:largekapok2", 1.88f),
+        ("Generators", "game:mountainmaple", 0.83f),
+        ("Generators", "game:mountainpine", 1.48f),
+        ("Generators", "game:norwaymaple", 1.89f),
+        ("Generators", "game:oldenglishoak", 1.68f),
+        ("Generators", "game:oldkapok", 3.38f),
+        ("Generators", "game:pricklymoses", 1.23f),
+        ("Generators", "game:purpleheart", 2.91f),
+        ("Generators", "game:redwoodpine", 2.44f),
+        ("Generators", "game:riverbirch", 2.33f),
+        ("Generators", "game:scotspine", 1.63f),
+        ("Generators", "game:silverbirch", 1.95f),
+        ("Generators", "game:sugarmaple", 3.96f),
+        ("Generators", "game:truemulga", 3.96f),
+        ("Generators", "game:vineykapok", 5.29f),
+        ("Generators", "game:walnut", 2.26f),
+        ("Generators", "game:willow", 1.5f),
+        ("CrownFactors", "game:crimsonkingmaple", 1.48f),
+        ("CrownFactors", "game:ebony", 1.17f),
+        ("CrownFactors", "game:englishoak", 1.74f),
+        ("CrownFactors", "game:kapok", 2.63f),
+        ("CrownFactors", "game:norwaymaple", 2.5f),
+        ("CrownFactors", "game:purpleheart", 1.31f),
+        ("CrownFactors", "game:riverbirch", 1.9f),
+        ("CrownFactors", "game:scotspine", 0.77f),
+        ("CrownFactors", "game:silverbirch", 1.41f),
+        ("CrownFactors", "game:sugarmaple", 1.58f),
+        ("CrownFactors", "game:walnut", 1.5f),
+        ("CrownFactors", "game:willow", 2.5f),
     };
+
+    /// <summary>Raise this when a default changes, so existing config files are updated once more.</summary>
+    private const int CurrentConfigVersion = 1;
 
     private static void UpdateOldDefaults(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
     {
@@ -479,20 +548,13 @@ public class RealisticTreeHeightsModSystem : ModSystem
         }
     }
 
-    private static TreeHeightConfig LoadConfig(ICoreServerAPI api)
+    /// <summary>
+    /// Brings a config file from an older version up to date. Only once: a player who later sets a value that
+    /// happens to be an old default keeps it.
+    /// </summary>
+    internal static void UpdateConfig(ICoreServerAPI api, TreeHeightConfig cfg)
     {
-        TreeHeightConfig cfg = null;
-        try { cfg = api.LoadModConfig<TreeHeightConfig>(ConfigFile); }
-        catch (Exception e) { api.Logger.Error("[RealisticTreeHeights] Could not read ModConfig/{0}, using defaults: {1}", ConfigFile, e.Message); return new TreeHeightConfig(); }
-        if (cfg == null)
-        {
-            cfg = new TreeHeightConfig();
-            api.StoreModConfig(cfg, ConfigFile);
-        }
-        cfg.Generators ??= new Dictionary<string, float>();
-        cfg.CrownFactors ??= new Dictionary<string, float>();
-        cfg.TrunkDiameters ??= new Dictionary<string, float>();
-        cfg.AddedTrees ??= new Dictionary<string, float>();
+        if (cfg.ConfigVersion >= CurrentConfigVersion) return;
         UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
         UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
         UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
@@ -502,6 +564,24 @@ public class RealisticTreeHeightsModSystem : ModSystem
             cfg.CrownSpacing = new TreeHeightConfig().CrownSpacing;
             api.Logger.Notification("[RealisticTreeHeights] CrownSpacing: old default 0.8 updated to {0}", cfg.CrownSpacing);
         }
+        cfg.ConfigVersion = CurrentConfigVersion;
+    }
+
+    private static TreeHeightConfig LoadConfig(ICoreServerAPI api)
+    {
+        TreeHeightConfig cfg = null;
+        try { cfg = api.LoadModConfig<TreeHeightConfig>(ConfigFile); }
+        catch (Exception e) { api.Logger.Error("[RealisticTreeHeights] Could not read ModConfig/{0}, using defaults: {1}", ConfigFile, e.Message); return new TreeHeightConfig(); }
+        if (cfg == null)
+        {
+            cfg = new TreeHeightConfig { ConfigVersion = CurrentConfigVersion };
+            api.StoreModConfig(cfg, ConfigFile);
+        }
+        cfg.Generators ??= new Dictionary<string, float>();
+        cfg.CrownFactors ??= new Dictionary<string, float>();
+        cfg.TrunkDiameters ??= new Dictionary<string, float>();
+        cfg.AddedTrees ??= new Dictionary<string, float>();
+        UpdateConfig(api, cfg);
         // Write the file back so settings added in a newer version show up in it.
         try { api.StoreModConfig(cfg, ConfigFile); } catch (Exception e) { api.Logger.Warning("[RealisticTreeHeights] Could not update ModConfig/{0}: {1}", ConfigFile, e.Message); }
         return cfg;

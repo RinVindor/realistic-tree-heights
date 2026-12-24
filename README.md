@@ -4,14 +4,16 @@
 > (also linked from [`AGENTS.md`](AGENTS.md)). It covers how the repo is organised (ICM), first-session
 > setup and the build loop. The rest of this README is for players.
 
-A small server-side Vintage Story mod that grows trees to their real-life height, with 1 block = 1 m.
-A typical English oak becomes about 25 m instead of 9 m, a coast redwood about 75 m instead of 30 m.
+A Vintage Story mod that grows trees to their real-life height, with 1 block = 1 m.
+A typical English oak becomes about 22 m instead of 12 m, a coast redwood about 75 m instead of 28 m.
 Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks grow trunks wider than
 one block, and crowns that are too narrow for their species spread wider.
 
-It also adds four species the game doesn't have: **sugi**, **hinoki**, **momi fir** and **giant sequoia** (below).
+It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir**, **giant sequoia**, and
+**red** and **black mangroves** along warm coasts, with their own wood (below).
 
-Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Only the server (or single-player) needs it.
+Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Since 0.8.0
+the server and every player need it, because the mangroves have their own blocks.
 
 ## How it works
 
@@ -63,52 +65,53 @@ Changes take effect on the next world load. Check a tree in game with `/wgen tre
 
 ## Default factors
 
-Calibrated with `tools/calibrate.py` so that the median tree of each generator reaches the real typical
-mature height, then checked with the game's own `TreeGen` code (`tools/EngineCheck`, 300 trees each,
-open ground, Vintage Story 1.23.0-pre3 files, which are identical to 1.22.7). Heights are blocks above
-ground. `tools/calibration.md` has the full numbers, including crown widths and blocks per tree.
+Calibrated with the game's own code (`tools/EngineCheck`) so that the median tree of each generator reaches the
+real typical mature height, at the sizes the game's world generation gives that tree. Checked with 300 trees each on
+open ground, on Vintage Story 1.22.7 and 1.23.0-pre4. Heights are blocks above ground. River birch and Norway maple
+have different spawn settings in the two versions, so they come out about 10% shorter in 1.22.7 and 10% taller in 1.23. `tools/calibration.md` has the full numbers, including crown widths and blocks per tree.
 
 | Generator | Real target, m | Vanilla median, m | New median (90th pct), m | Factor |
 | --- | --- | --- | --- | --- |
-| acacia | 12 | 7 | 12 (18) | 1.89 |
-| baldcypress | 30 | 12 | 29 (36) | 2.3 |
-| baldcypressswamp | 30 | 12 | 31 (38) | 2.41 |
-| bristleconepine | 10 | 7 | 10 (14) | 1.4 |
-| crimsonkingmaple | 13.5 | 9 | 14 (18) | 1.74 |
-| deadacacia | - | 3 | 7 (10) | 1.89 |
-| deadkapok | - | 13 | 30 (45) | 2.5 |
-| deepforestlarch | 35 | 14 | 36 (55) | 2.51 |
-| dwarfbirch | - | 2 | 2 (3) | 1.0 |
-| ebony | 20 | 8 | 20 (30) | 2.28 |
-| englishoak | 25 | 9 | 26 (38) | 2.7 |
-| fir | 40 | 14 | 40 (58) | 2.86 |
-| greenspirecypress | 25 | 7 | 25 (33) | 3.8 |
-| himalayanbirch | 17.5 | 4 | 17 (26) | 4.31 |
-| japanesemaple | 8 | 6 | 8 (15) | 1.48 |
-| kapok | 50 | 10 | 53 (84) | 8.61 |
-| larch | 35 | 11 | 33 (49) | 2.97 |
-| largekapok | 65 | 28 | 64 (70) | 2.83 |
-| largekapok2 | 65 | 35 | 65 (66) | 1.88 |
-| mountainmaple | 5.5 | 7 | 6 (9) | 0.83 |
-| mountainpine | 11.5 | 7 | 12 (18) | 1.48 |
-| norwaymaple | 25 | 13 | 26 (38) | 1.89 |
-| oldenglishoak | 30 | 21 | 30 (33) | 1.68 |
-| oldkapok | 60 | 26 | 61 (91) | 3.38 |
-| pricklymoses | 3.5 | 3 | 4 (6) | 1.23 |
-| purpleheart | 40 | 17 | 40 (54) | 2.91 |
-| redwoodpine | 75 | 30 | 76 (117) | 2.44 |
-| riverbirch | 20 | 8 | 20 (29) | 2.33 |
-| scotspine | 30 | 18 | 29 (46) | 1.63 |
-| silverbirch | 20 | 10 | 20 (28) | 1.95 |
-| sugarmaple | 25 | 9 | 25 (35) | 3.96 |
-| sugarmaplesmall | - | 5 | 5 (7) | 1.0 |
-| truemulga | 10 | 3 | 10 (15) | 3.96 |
-| vineykapok | 25 | 5 | 25 (39) | 5.29 |
-| walnut | 25 | 10 | 24 (36) | 2.26 |
-| willow | 10-15 (weeping) | 7 | 12 (19) | 1.5, set by hand |
+| acacia | 12 | 5 | 12 (19) | 2.24 |
+| baldcypress | 30 | 15 | 30 (35) | 1.99 |
+| baldcypressswamp | 30 | 13 | 30 (35) | 2.21 |
+| bristleconepine | 10 | 9 | 10 (13) | 1.06 |
+| crimsonkingmaple | 13.5 | 11 | 14 (17) | 1.43 |
+| deadacacia | - | 5 | 11 (15) | 2.24 |
+| deadkapok | - | 17 | 30 (42) | 1.84 |
+| deepforestlarch | 35 | 11 | 33 (56) | 3.07 |
+| dwarfbirch | - | 1 | 1 (3) | 1.0 |
+| ebony | 20 | 12 | 19 (27) | 1.6 |
+| englishoak | 25 | 12 | 24 (33) | 2.01 |
+| fir | 40 | 12 | 39 (59) | 3.09 |
+| greenspirecypress | 25 | 7 | 25 (32) | 3.65 |
+| himalayanbirch | 17.5 | 5 | 17 (25) | 3.54 |
+| japanesemaple | 8 | 9 | 8 (12) | 0.9 |
+| kapok | 50 | 9 | 48 (76) | 8.34 |
+| larch | 35 | 13 | 34 (48) | 2.48 |
+| largekapok | 65 | 28 | 66 (73) | 2.9 |
+| largekapok2 | 65 | 35 | 65 (67) | 1.89 |
+| mountainmaple | 5.5 | 9 | 6 (8) | 0.66 |
+| mountainpine | 11.5 | 9 | 11 (17) | 1.25 |
+| norwaymaple | 25 | 16 | 24 (34) | 1.53 |
+| oldenglishoak | 30 | 20 | 30 (34) | 1.73 |
+| oldkapok | 60 | 27 | 58 (86) | 3.12 |
+| pricklymoses | 3.5 | 2 | 4 (7) | 1.48 |
+| purpleheart | 40 | 22 | 40 (51) | 2.18 |
+| redwoodpine | 75 | 28 | 73 (111) | 2.47 |
+| riverbirch | 20 | 10 | 20 (27) | 2.01 |
+| scotspine | 30 | 19 | 29 (42) | 1.5 |
+| silverbirch | 20 | 9 | 19 (29) | 2.12 |
+| sugarmaple | 25 | 10 | 25 (33) | 3.68 |
+| sugarmaplesmall | - | 5 | 5 (8) | 1.0 |
+| truemulga | 10 | 3 | 10 (15) | 3.81 |
+| vineykapok | 25 | 5 | 24 (37) | 4.39 |
+| walnut | 25 | 16 | 25 (32) | 1.54 |
+| willow | 10-15 (weeping) | 10 | 11 (16) | 0.98 |
 
 Set by hand: `dwarfbirch` and `sugarmaplesmall` stay as they are (shrubs; a smaller dwarf birch stops
-placing any blocks), `deadacacia` 1.89 (as acacia), `deadkapok` 2.5 (the snag stays below the living canopy), `willow` 1.5 (see Shapes). Ferns and bamboo don't use
+placing any blocks), `deadacacia` 2.24 (as acacia). `deadkapok` aims at 30 m, so the snag stays below the living canopy. The oak and willow
+rows are for `RealisticShapes` off; with it on, the mod grows its own (see Shapes). Ferns and bamboo don't use
 treegen files.
 
 ## Widths
@@ -121,18 +124,18 @@ width, checked with the game's `TreeGen`:
 
 | Generator | Real crown, m | Crown with heights only -> with widths, blocks | Crown factor | Blocks per tree |
 | --- | --- | --- | --- | --- |
-| englishoak | 15-25 (forest 10-15) | 9 -> 15 | 1.74 | 515 -> 1373 |
-| norwaymaple | 10-15 | 5 -> 11 | 2.5 | 84 -> 383 |
-| sugarmaple | 11-15 | 7 -> 12 | 1.58 | 144 -> 277 |
-| walnut | 12-20 | 9 -> 15 | 1.5 | 286 -> 581 |
-| kapok | 20-40 | 7 -> 19 | 2.63 | 180 -> 812 |
-| purpleheart | 15-20 | 11 -> 14 | 1.31 | 321 -> 504 |
-| willow | 10-15 | 7 -> 17 | 2.5, set by hand | 129 -> 603 |
-| riverbirch | 12-18 | 7 -> 11 | 1.9 | 66 -> 185 |
-| silverbirch | 8-12 | 7 -> 9 | 1.41 | 80 -> 140 |
-| crimsonkingmaple | 8-12 | 7 -> 9 | 1.48 | 93 -> 158 |
-| ebony | 8-12 | 9 -> 9 | 1.17 | 185 -> 230 |
-| scotspine | 6-10 | 10 -> 7 | 0.77 | 111 -> 81 |
+| englishoak | 15-25 (forest 10-15) | 11 -> 15 | 1.35 | 798 -> 1366 |
+| norwaymaple | 10-15 | 6 -> 11 | 2.27 | 104 -> 389 |
+| sugarmaple | 11-15 | 8 -> 13 | 1.57 | 162 -> 316 |
+| walnut | 12-20 | 15 -> 15 | 0.98 | 609 -> 597 |
+| kapok | 20-40 | 7 -> 19 | 2.96 | 147 -> 796 |
+| purpleheart | 15-20 | 15 -> 16 | 1.07 | 518 -> 599 |
+| willow | 10-15 | 10 -> 15 | 1.71 | 258 -> 729 |
+| riverbirch | 12-18 | 8 -> 14 | 2.04 | 83 -> 285 |
+| silverbirch | 8-12 | 6 -> 10 | 1.64 | 75 -> 155 |
+| crimsonkingmaple | 8-12 | 8 -> 10 | 1.26 | 129 -> 186 |
+| ebony | 8-12 | 11 -> 9 | 0.83 | 344 -> 243 |
+| scotspine | 6-10 | 11 -> 7 | 0.7 | 126 -> 82 |
 
 Conifers, acacia and the large kapoks are already about right and are left alone. Himalayan birch,
 Japanese maple, the old English oak and the viney kapok get their width from leaning or forked trunks,
@@ -151,16 +154,16 @@ plain grown logs of the tree's wood, grow straight up, carry no branches, and en
 
 | Generator | Real trunk, m | Diameter setting, m | Trunk blocks at the base, median (largest) |
 | --- | --- | --- | --- |
-| redwoodpine | 3-5 (8.9) | 4.0 | 16 (24), was 4 |
+| redwoodpine | 3-5 (8.9) | 4.0 | 12 (24), was 4 |
 | largekapok / largekapok2 | up to 3 above buttresses | 3.0 | 12, was 4 |
-| oldenglishoak | 2-4 | 3.0 | 12, was 4 |
+| oldenglishoak | 2-4 | 3.0 | 12 (12), was 4 |
 | kapok | up to 3 above buttresses | 2.0 | 4 (16), was 1 |
 | baldcypress / baldcypressswamp | 1-2, flared base | 1.6 | 1 (4) |
 | purpleheart | 1-1.5 | 1.4 | 1 (4) |
 | willow | 1-2 | 1.3 | 1 (4) |
 | englishoak | 1-1.5 | 1.2 | 1 (4) |
 | fir | up to 1.5 (3.8) | 1.2 | 1 (4) |
-| walnut | 0.6-1 (1.5) | 1.0 | 1 (4) |
+| walnut | 0.6-1 (1.5) | 1.0 | 1 (1) |
 
 Other trees keep 1-block trunks: a block is the smallest step, so birches and small maples can't get
 thinner. To give a modded tree a thick trunk, add its generator code to `TrunkDiameters`.
@@ -182,7 +185,7 @@ flat umbrella on top. With `RealisticShapes` the mod grows willows with its own 
 - hanging curtains of leaves from the outer part of the crown, longest at the edge, where they reach
   close to the ground, so the trunk stays visible underneath.
 
-Typical willow: 15 m tall with a 16 m crown (real: 10-15 m, crown as wide or wider), about 600 blocks
+Typical willow: 14 m tall with a 15 m crown (real: 10-15 m, crown as wide or wider), about 500 blocks
 and under 1 ms per tree. A `Generators` entry for `game:willow` other than the default scales its height, and a
 `CrownFactors` entry other than the default scales its crown.
 Logs, leaves and the branchy top leaves come from the willow's own treegen file, and the forest floor
@@ -201,12 +204,14 @@ tall. With `RealisticShapes` the mod grows oaks with its own generator (`src/Oak
 - a crown of leaf clumps over a broad, flattened dome that reaches further on some sides than others,
   each clump joined to the nearest limb by branchy leaves. The underside stays open, so the limbs show.
 
-Typical oak: 23 m tall with a 23 m crown (real: 20-30 m, open-grown crown 20-25 m), about 1200 blocks
+Typical oak: 22 m tall with a 21 m crown (real: 20-30 m, open-grown crown 20-25 m), about 900 blocks
 (fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
 `Generators` and `CrownFactors` entries in the same way as the willow. The old English oak
 (`oldenglishoak`) keeps the game's generator.
 
 ## Added species
+
+### Conifers
 
 Four conifers, grown by the mod's own generator (`src/ConiferGenerator.cs`; sizes, shapes and climates in
 `src/NewTrees.cs`). They appear in newly generated forest where the climate suits them. Heights are for 300
@@ -219,12 +224,41 @@ trees at worldgen sizes.
 | Momi fir (`momifir`) | 33 (50) | 30-50 | Broad crown of level branches in tiers | Mild, fairly wet, mixed with broadleaved trees | Pine |
 | Giant sequoia (`giantsequoia`) | 68 (92) | 76 mature, 94 record | Trunk up to 7 blocks thick on a flared foot, bare for a third or more, heavy limbs under a rounded top. A dense cone when young | Cool, moderately wet mountainsides; rare | Redwood |
 
-- They use the wood and leaves of the closest tree in the game, so the mod stays server-side. That also means
+- They use the wood and leaves of the closest tree in the game. That also means
   they drop that tree's seeds: a seed from a sugi or giant sequoia grows into the game's redwood, and one from a hinoki
   or momi fir into its Scots pine. Only `/wgen tree <code>` and new terrain grow the added species.
 - `Generators` and `CrownFactors` have an entry for each (default `1.0`): `0.5` halves the height or crown.
 - Chopping a giant sequoia brings down all its logs, up to about 2400 (each one wears the axe). About 1 in 3
   is over the axe's 2500-block limit, so some of its leaves stay and decay. The widest trunks leave a slanted stump.
+
+### Mangroves
+
+Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by `src/MangroveCoast.cs`.
+
+| Species | Height, median (largest), m | Real, m | Form | Grows in | Wood |
+| --- | --- | --- | --- | --- | --- |
+| Red mangrove (`redmangrove`) | 13 (21) | 10-15 on open coast, 20-25 along sheltered water | Slender trunk on arching prop roots, narrow uneven crown | Salt water up to 3 blocks deep and its edge; also shallow tropical fresh water near sea level | Its own: red-brown |
+| Black mangrove (`blackmangrove`) | 10 (16) | 10-15 | Short trunk under a broad, rounded crown | Low ground up to about 9 blocks behind the water | Its own: dark olive-brown |
+
+- They need a yearly mean of 19 C or more at sea level. Cool (below 25 C) and dry coasts have lower trees.
+- Groves alternate with open coast, and places where the game makes a sandy beach stay open. Sand and gravel
+  around the trees turns to muddy gravel.
+- In water the tree stands higher by the water's depth, and its roots reach down to the bottom.
+- The default world is 97.5% land, so sea coasts are rare. Lower "Landcover" when you create a world to see more
+  of them. Without sea, red mangroves still grow in tropical lakes near sea level.
+- The black mangrove's breathing roots (thin upright pegs in the mud) are left out: the game has no block that fits.
+- **Wood:** each has its own logs, planks, slabs, stairs, doors, roofs, fences, crates, cabinets, boats, mechanical parts and so
+  on: everything the game makes from ebony except its clothes and ready-made scenery (`src/MangroveWood.cs`). It is as hard,
+  strong and long-burning as ebony, and like ebony gives 3 firewood per log and no rough-hewn fence.
+- **Tannin:** a mangrove log makes weak and strong tannin in a barrel, with the same amounts and times as an oak or acacia log.
+  Mangrove bark was a major source of tannin for leather.
+- **Seeds:** their leaves drop propagules, about as often as oak leaves drop acorns. Plant them on soil (not in water), and they grow into
+  mangroves. Red ones grow prop roots on land too.
+- Trees grown by 0.7.0 keep their purpleheart and ebony blocks.
+- **Removing the mod**, or going back to an older version, leaves unknown blocks wherever mangroves and things made from them stood.
+- The names are in English only.
+- Chopping the trunk brings down the crown and the upper roots. The feet of the prop roots stay in the ground.
+- `Generators`, `CrownFactors` and `AddedTrees` have an entry for each. Spaced by `CrownSpacing` like other trees.
 
 ## Spacing
 
@@ -247,11 +281,11 @@ at random, while smaller trees cluster in between. A dense temperate forest laid
 
 | CrownSpacing | Trees per ha | Big trees per ha (crown 12+ blocks) | Median distance to nearest tree | Big crowns merged | Clark-Evans (1 = random) |
 | --- | --- | --- | --- | --- | --- |
-| 0 (game) | 683 | 247 | 2.0 m | 100% | 0.99 |
-| 0.4 | 419 | 113 | 3.0 m | 91% | 1.24 |
-| 0.55 (default) | 336 | 79 | 3.2 m | 77% | 1.29 |
-| 0.7 | 277 | 56 | 4.0 m | 54% | 1.32 |
-| 1.0 | 197 | 34 | 5.0 m | 18% | 1.35 |
+| 0 (game) | 685 | 294 | 2.0 m | 100% | 0.99 |
+| 0.4 | 389 | 128 | 3.2 m | 94% | 1.28 |
+| 0.55 (default) | 300 | 87 | 3.6 m | 76% | 1.32 |
+| 0.7 | 238 | 64 | 4.1 m | 52% | 1.34 |
+| 1.0 | 163 | 37 | 5.4 m | 9% | 1.39 |
 
 "Big crowns merged" counts big trees with another big tree closer than half their two crown radii. The
 crown widths are open-grown sizes, so some of that is what real forest crowns do when they squeeze together.
@@ -269,7 +303,7 @@ two trees can still end up close.
   `RealisticWidths` off, or lower single `CrownFactors`, if world generation gets too slow.
 - Oaks and willows fall in one piece when you chop them, but the game's axe takes at most about 2500 blocks at a
   time. The biggest oaks (about 1 in 5) are larger, so some of their leaves stay and decay. Big trees also take
-  longer to chop: about three times as long as in the unmodded game for a typical oak.
+  longer to chop: a bit under twice as long as in the unmodded game for a typical oak.
 - A tree with more than one trunk column grows through solid blocks in its way instead of stopping, as
   vanilla redwoods already do. Thick trunks can cut into cliffs.
 - Vanilla also spawns small oaks and kapoks from its shrub list. They use the same generators, so they
@@ -294,18 +328,17 @@ drop it in `VintagestoryData/Mods`.
 
 ## Tools
 
-`tools/` holds the Python tree simulator used to pick the factors (`pip install json5`):
+`tools/` holds the calibration and checks. The Python scripts need `pip install json5`.
 
 - `sim.py <treegen dir> <treengenproperties.json>`: port of the game's `TreeGen.growBranch`; prints median,
-  90th percentile and max height per generator. `N=<samples>`, `ONLY=<gen1,gen2>`.
-- `calibrate.py <treegen dir> <treengenproperties.json> [N]`: finds each generator's factor for its target
-  height (targets are in the file) and prints the table and JSON.
-- `calibrate_widths.py <treegen dir> <treengenproperties.json> [N]`: finds the crown factors for the real crown
-  widths in the file, reports trunk widths, and prints the JSON for `widths.json`.
+  90th percentile and max height per unmodded generator, for quick experiments. `N=<samples>`, `ONLY=<gen1,gen2>`.
+- `targets.json`: the real heights and crown widths to aim for.
 - `gen_defaults.py <treegen dir> tools/factors.json src/Defaults.cs tools/widths.json`: writes the built-in defaults.
 - `EngineCheck/`: grows every vanilla tree with the game's real `TreeGen` code in an empty in-memory world,
   before and after the mod's scaling, and prints the heights, then crown and trunk widths. It also chops the
-  mod's own trees with the game's axe code and fails if part of a tree stays standing. Takes seconds. Run
+  mod's own trees with the game's axe code and fails if part of a tree stays standing, or if a median height or crown is off. Takes seconds. Run
   `dotnet run -c Release -p:VintageStoryPath=<game folder> -- <game folder> [samples]`
+  With `calibrate [more game folders]` after the sample count it instead measures the sizes worldgen gives
+  (`sizes.json`) and works out `factors.json` and `widths.json` from the targets, in about two minutes.
   (needs `Lib/protobuf-net.dll` and `Mods/VSSurvivalMod.dll` from the game too).
 - `patch.py`: applies another mod's JSON patches to copies of vanilla files, to simulate them.

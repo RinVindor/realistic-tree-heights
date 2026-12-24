@@ -28,7 +28,7 @@ public class WillowGenerator : OwnTreeGenerator
 {
     /// <summary>Height in blocks of a tree at the median worldgen size.</summary>
     public const float TypicalHeight = 14f;
-    private const float TypicalSize = 0.758f;
+    private static readonly float TypicalSize = Defaults.TypicalSizes["game:willow"] * Defaults.Vanilla["game:willow"].SizeMultiplier;
 
     /// <summary>Null if the game's willow can't be read (another mod's generator, or a renamed field).</summary>
     public static WillowGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f)

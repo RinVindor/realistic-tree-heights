@@ -9,10 +9,10 @@ using Vintagestory.ServerMods.NoObf;
 namespace RealisticTreeHeights;
 
 /// <summary>What makes one conifer look different from another. Lengths are in blocks, shares are 0 to 1.</summary>
-public sealed class ConiferForm
+public sealed class ConiferForm : TreeForm
 {
-    /// <summary>Height of a tree of size 1, and the height no tree passes.</summary>
-    public float TypicalHeight, MaxHeight;
+    /// <summary>No tree grows taller than this.</summary>
+    public float MaxHeight;
     /// <summary>Trunk diameter at breast height at the typical height, and how fast it grows with height (a power).</summary>
     public float TrunkDiameter, TrunkPower = 1.5f;
     /// <summary>How much wider the foot is than the trunk at breast height, and how high the flare reaches.</summary>
@@ -35,6 +35,9 @@ public sealed class ConiferForm
     public float OldFromHeight;
     /// <summary>Some of the logs hold resin, if the wood has such a log.</summary>
     public bool Resin;
+
+    public override AddedTreeGenerator Create(ITreeGenerator source, TreeGenConfig cfg, float heightScale, float crownScale = 1f) =>
+        CanUse(source, cfg) ? new ConiferGenerator(this, source, cfg, heightScale, crownScale) : null;
 }
 
 /// <summary>
@@ -42,30 +45,14 @@ public sealed class ConiferForm
 /// under rings of branches whose length follows the crown's outline. Each branch is a line of branchy
 /// leaves with a flat spray of leaves around it. Old giant sequoias get heavy limbs with clumps instead.
 /// </summary>
-public class ConiferGenerator : OwnTreeGenerator
+public class ConiferGenerator : AddedTreeGenerator
 {
     private readonly ConiferForm form;
 
-    /// <summary>The game's generator the blocks and the forest floor come from.</summary>
-    internal ITreeGenerator Source { get; }
-
-    /// <summary>Null if the game's tree that lends its wood can't be read.</summary>
-    public static ConiferGenerator TryCreate(ConiferForm form, ITreeGenerator source, TreeGenConfig cfg, float heightScale, float crownScale = 1f)
-    {
-        if (source is not TreeGen || cfg?.treeBlocks == null) return null;
-        var b = cfg.treeBlocks;
-        if (b.logBlockId <= 0 || b.leavesBlockId <= 0) return null;
-        // Same blocks and forest floor as the source, but the size is used as it is.
-        var own = new TreeGenConfig { sizeMultiplier = 1f, treeBlocks = b, Treetype = cfg.Treetype };
-        return new ConiferGenerator(form, source, own, heightScale, crownScale);
-    }
-
-    private ConiferGenerator(ConiferForm form, ITreeGenerator source, TreeGenConfig config, float heightScale, float crownScale)
-        : base(config, ForestFloorOf(source), heightScale, crownScale, config.treeBlocks.logBlockId, config.treeBlocks.leavesBlockId,
-            config.treeBlocks.leavesBranchyBlockId > 0 ? config.treeBlocks.leavesBranchyBlockId : config.treeBlocks.leavesBlockId)
+    internal ConiferGenerator(ConiferForm form, ITreeGenerator source, TreeGenConfig cfg, float heightScale, float crownScale)
+        : base(source, cfg, heightScale, crownScale)
     {
         this.form = form;
-        Source = source;
     }
 
     protected override bool PlacesOtherLogs => form.Resin;

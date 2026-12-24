@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-23. Update this file at the end of every session.
+Updated 2026-12-24. Update this file at the end of every session.
 
 ## Versions
 
@@ -13,6 +13,9 @@ Updated 2026-12-23. Update this file at the end of every session.
 | 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 | 0.4.2 | 2026-12-17 | Spacing loosened after the user found 0.4.1 too sparse and even: random tolerance per tree, spaced by the smaller crown, default 0.55 (~340 trees/ha, ~80 big, as in European old growth) |
 | 0.4.1 | 2026-12-17 | `CrownSpacing` (default 0.8): worldgen trees spaced by crown size (`src/Spacing.cs`). Dense forest goes from about 680 to 115 trees per ha. User noticed real-size crowns merging |
+| 0.8.0 | 2026-12-24 | The mangroves have their own wood, leaves, seeds and saplings (`src/MangroveWood.cs`, `tools/gen_wood.py`), and their logs make tannin. Players now need the mod too. Built on 0.7.0 |
+| 0.7.0 | 2026-12-24 | Red and black mangroves (`src/MangroveGenerator.cs`, `src/MangroveCoast.cs`): warm sea coasts, and red ones in tropical fresh water. Built on 0.6.0 |
+| 0.6.0 | 2026-12-23 | Heights and crowns recalibrated to the sizes worldgen really gives (many were 10-60% too tall in game, a few too short). Calibration now runs in EngineCheck, which fails when a height is off. `ConfigVersion`: old defaults in a config file are updated once |
 | 0.5.0 | 2026-12-23 | Four added species: sugi, hinoki, momi fir, giant sequoia (`src/NewTrees.cs`, `src/ConiferGenerator.cs`), in worldgen and `/wgen tree`; `AddedTrees` config. Built on 0.4.3 |
 | 0.4.3 | 2026-12-23 | The mod's oaks and willows fall in one piece when chopped: numbered leaves per tree, no logs hanging from leaves. Chop test in EngineCheck |
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
@@ -22,21 +25,24 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.5.0.
 
 ## Verified
 
-- EngineCheck numbers in `tools/calibration.md` (300 trees per generator). Those were taken with the
-  1.23.0-pre3 files, which match 1.22.7 for tree generation. Rerun against 1.22.7 and 1.23.0-pre4 when
-  next touching heights.
+- EngineCheck numbers in `tools/calibration.md` (300 trees per generator), on 1.22.7 and 1.23.0-pre4.
 
 ## Open
 
+- 0.7.0 mangroves: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and servers of both versions grew them. Not seen in
+  game yet.
+- 0.8.0 mangrove wood: servers of both versions loaded it without errors; every ebony block and item has its twin, saplings grow, and
+  the tannin recipes load. Nobody has looked at the textures in the game client yet, or at the size of seeds in the inventory.
+
 - 0.5.0 added species: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and dedicated servers of both versions generated
   terrain with them without errors. Nobody has looked at them in game yet. They have no wood or seeds of their own (they drop
-  redwood or pine seeds); that would need new blocks and make the mod a required client download, so it's the user's call.
+  redwood or pine seeds); the user chose own wood for the mangroves only (2026-12-24), so these keep borrowing.
 
 - 0.4.2 spacing: EngineCheck on 1.23.0-pre4 only. Waiting on the user's look at a new world.
 
 - 0.4.3 chopping: checked with the game's own axe code on 1.22.7 and 1.23.0-pre4 (`tools/calibration.md`), not
   in game. Trees grown by an older version keep their old leaves. About 1 oak in 5 is over the axe's limit of
-  2500 blocks, so part of its crown is left to decay; chopping a typical mod oak takes about 3x a vanilla oak.
+  2500 blocks, so part of its crown is left to decay; chopping a typical mod oak takes a bit under 2x a vanilla oak.
 - The mod's own generators still place no vines or moss, which the game's oak (both) and willow (moss) have.
 
 - 0.3.0 willow generator: checked with EngineCheck on 1.23.0-pre4 only (no willow in 1.22.7). Waiting on
@@ -44,5 +50,6 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.5.0.
 
 - 0.4.0 English oak generator: EngineCheck on 1.23.0-pre4, shape checked on 1.22.7 too. Waiting on the user's
   in-game look. `oldenglishoak` still uses the game's generator. Tree spacing / crowns merging is a separate thread.
-- Re-verify heights and widths against 1.23.0-pre4 specifically.
+- 0.6.0 heights: medians are on target, but the largest trees still go past real records (redwood: about 1 in 15 over 116 m).
+  Planted saplings are sized 0.6 to 1.1 by the game, so they now grow a bit shorter than wild trees of the rarer species.
 - No mod portal release yet; that's the user's call.

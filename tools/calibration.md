@@ -1,182 +1,165 @@
 # Calibration
 
-## Game engine check
+## Current numbers (0.6.0)
 
-`tools/EngineCheck` with 300 trees per generator, using the game's own TreeGen code. Heights in blocks above ground (median / 90th percentile / max).
+`tools/EngineCheck` with 300 trees per generator, using the game's own TreeGen code, on Vintage Story 1.23.0-pre4 files.
+1.22.7 gives the same numbers; it has no willow. Heights in blocks above ground.
 
-| Generator | Vanilla | With the mod | Blocks per tree, vanilla -> mod |
-| --- | --- | --- | --- |
-| acacia | 7 / 10 / 13 | 12 / 18 / 23 | 77 -> 111 |
-| baldcypress | 12 / 15 / 18 | 29 / 36 / 42 | 35 -> 73 |
-| baldcypressswamp | 12 / 15 / 18 | 31 / 38 / 44 | 33 -> 73 |
-| bristleconepine | 7 / 10 / 13 | 10 / 14 / 19 | 28 -> 38 |
-| crimsonkingmaple | 9 / 12 / 14 | 14 / 18 / 22 | 69 -> 95 |
-| deadacacia | 3 / 5 / 7 | 7 / 10 / 13 | 4 -> 10 |
-| deadkapok | 13 / 21 / 26 | 30 / 45 / 59 | 31 -> 65 |
-| deepforestlarch | 14 / 21 / 28 | 36 / 55 / 70 | 31 -> 58 |
-| dwarfbirch | 2 / 3 / 4 | 2 / 3 / 4 | 14 -> 14 |
-| ebony | 8 / 13 / 17 | 20 / 30 / 39 | 66 -> 195 |
-| englishoak | 9 / 14 / 18 | 26 / 38 / 49 | 161 -> 550 |
-| fir | 14 / 20 / 26 | 40 / 58 / 74 | 142 -> 423 |
-| greenspirecypress | 7 / 10 / 15 | 25 / 33 / 45 | 7 -> 25 |
-| himalayanbirch | 4 / 6 / 8 | 17 / 26 / 32 | 24 -> 60 |
-| japanesemaple | 6 / 10 / 14 | 8 / 15 / 20 | 54 -> 85 |
-| kapok | 10 / 15 / 20 | 53 / 84 / 112 | 72 -> 175 |
-| larch | 11 / 16 / 21 | 33 / 49 / 64 | 68 -> 136 |
-| largekapok | 28 / 30 / 31 | 64 / 70 / 75 | 1763 -> 2616 |
-| largekapok2 | 35 / 35 / 36 | 65 / 66 / 68 | 1878 -> 2541 |
-| mountainmaple | 7 / 11 / 14 | 6 / 9 / 11 | 45 -> 42 |
-| mountainpine | 7 / 12 / 17 | 12 / 18 / 26 | 16 -> 24 |
-| norwaymaple | 13 / 20 / 25 | 26 / 38 / 48 | 62 -> 85 |
-| oldenglishoak | 21 / 23 / 24 | 30 / 33 / 35 | 1251 -> 2134 |
-| oldkapok | 26 / 42 / 54 | 61 / 91 / 117 | 2589 -> 5404 |
-| pricklymoses | 3 / 5 / 6 | 4 / 6 / 8 | 7 -> 10 |
-| purpleheart | 17 / 24 / 29 | 40 / 54 / 66 | 187 -> 326 |
-| redwoodpine | 30 / 46 / 63 | 76 / 117 / 158 | 366 -> 583 |
-| riverbirch | 8 / 12 / 16 | 20 / 29 / 38 | 44 -> 68 |
-| scotspine | 18 / 28 / 38 | 29 / 46 / 62 | 86 -> 112 |
-| silverbirch | 10 / 15 / 19 | 20 / 28 / 37 | 60 -> 83 |
-| sugarmaple | 9 / 12 / 16 | 25 / 35 / 46 | 80 -> 149 |
-| sugarmaplesmall | 5 / 7 / 10 | 5 / 7 / 10 | 14 -> 14 |
-| truemulga | 3 / 4 / 6 | 10 / 15 / 20 | 7 -> 16 |
-| vineykapok | 5 / 8 / 10 | 25 / 39 / 50 | 31 -> 113 |
-| walnut | 10 / 15 / 21 | 24 / 36 / 47 | 109 -> 294 |
-| willow | 7 / 11 / 14 | 12 / 19 / 24 | 61 -> 129 |
+Factors are calibrated to `tools/targets.json` at the sizes worldgen really gives each tree (`tools/sizes.json`),
+which `EngineCheck calibrate` takes from the game's own `WgenTreeSupplier`. Up to 0.5.0 the tools assumed a size
+bonus averaging a third of its maximum. The game gives a bigger bonus to trees with a low spawn weight, so most
+trees came out taller than their target. The third column below is 0.5.0 measured at the real sizes.
 
-Another tree mod already changed these trees; the mod compensates so the result is the same as on vanilla files:
+| Generator | Target | 0.5.0, median / p90 / max | 0.6.0, median / p90 / max | Unmodded, median / p90 / max | Blocks per tree, unmodded -> heights only |
+| --- | --- | --- | --- | --- | --- |
+| acacia | 12 | 10 / 16 / 21 | 12 / 19 / 25 | 5 / 9 / 12 | 42 -> 76 |
+| baldcypress | 30 | 34 / 40 / 43 | 30 / 35 / 37 | 15 / 17 / 18 | 50 -> 88 |
+| baldcypressswamp | 30 | 32 / 39 / 43 | 30 / 35 / 39 | 13 / 16 / 17 | 39 -> 77 |
+| bristleconepine | 10 | 13 / 18 / 19 | 10 / 13 / 15 | 9 / 13 / 14 | 59 -> 61 |
+| crimsonkingmaple | 13.5 | 16 / 20 / 21 | 14 / 17 / 19 | 11 / 13 / 14 | 111 -> 129 |
+| deadacacia | - | 9 / 13 / 14 | 11 / 15 / 16 | 5 / 7 / 7 | 7 -> 18 |
+| deadkapok | 30 | 39 / 54 / 61 | 30 / 42 / 47 | 17 / 25 / 27 | 55 -> 89 |
+| deepforestlarch | 35 | 27 / 46 / 64 | 33 / 56 / 79 | 11 / 18 / 25 | 18 -> 44 |
+| dwarfbirch | - | 1 / 3 / 4 | 1 / 3 / 4 | 1 / 3 / 4 | 9 -> 9 |
+| ebony | 20 | 28 / 38 / 41 | 19 / 27 / 28 | 12 / 16 / 18 | 195 -> 344 |
+| englishoak | 25 | 33 / 45 / 50 | 24 / 33 / 37 | 12 / 16 / 18 | 353 -> 798 |
+| fir | 40 | 36 / 55 / 71 | 39 / 59 / 77 | 12 / 19 / 25 | 110 -> 346 |
+| greenspirecypress | 25 | 26 / 33 / 43 | 25 / 32 / 42 | 7 / 10 / 14 | 7 -> 25 |
+| himalayanbirch | 17.5 | 21 / 30 / 33 | 17 / 25 / 27 | 5 / 7 / 8 | 40 -> 77 |
+| japanesemaple | 8 | 13 / 19 / 21 | 8 / 12 / 13 | 9 / 13 / 14 | 162 -> 149 |
+| kapok | 50 | 49 / 78 / 102 | 48 / 76 / 99 | 9 / 14 / 18 | 54 -> 147 |
+| larch | 35 | 41 / 58 / 65 | 34 / 48 / 54 | 13 / 19 / 21 | 115 -> 191 |
+| largekapok | 65 | 64 / 70 / 75 | 66 / 73 / 79 | 28 / 30 / 31 | 1763 -> 2674 |
+| largekapok2 | 65 | 65 / 66 / 68 | 65 / 67 / 68 | 35 / 35 / 36 | 1878 -> 2551 |
+| mountainmaple | 5.5 | 7 / 10 / 12 | 6 / 8 / 9 | 9 / 13 / 14 | 73 -> 56 |
+| mountainpine | 11.5 | 14 / 21 / 26 | 11 / 17 / 22 | 9 / 14 / 17 | 27 -> 28 |
+| norwaymaple | 25 | 30 / 42 / 48 | 24 / 34 / 38 | 16 / 22 / 25 | 86 -> 104 |
+| oldenglishoak | 30 | 29 / 33 / 35 | 30 / 34 / 35 | 20 / 23 / 24 | 1237 -> 2099 |
+| oldkapok | 60 | 63 / 93 / 101 | 58 / 86 / 94 | 27 / 42 / 49 | 2955 -> 6274 |
+| pricklymoses | 3.5 | 3 / 5 / 8 | 4 / 7 / 10 | 2 / 4 / 6 | 5 -> 8 |
+| purpleheart | 40 | 49 / 63 / 68 | 40 / 51 / 55 | 22 / 28 / 30 | 368 -> 518 |
+| redwoodpine | 75 | 72 / 110 / 147 | 73 / 111 / 149 | 28 / 43 / 59 | 321 -> 529 |
+| riverbirch | 20 | 22 / 32 / 37 | 20 / 27 / 31 | 10 / 14 / 16 | 61 -> 83 |
+| scotspine | 30 | 32 / 46 / 59 | 29 / 42 / 54 | 19 / 28 / 36 | 99 -> 126 |
+| silverbirch | 20 | 18 / 27 / 33 | 19 / 29 / 36 | 9 / 14 / 17 | 49 -> 75 |
+| sugarmaple | 25 | 27 / 35 / 44 | 25 / 33 / 42 | 10 / 13 / 15 | 90 -> 162 |
+| sugarmaplesmall | - | 5 / 8 / 9 | 5 / 8 / 9 | 5 / 8 / 9 | 16 -> 16 |
+| truemulga | 10 | 10 / 15 / 18 | 10 / 15 / 17 | 3 / 5 / 5 | 7 -> 17 |
+| vineykapok | 25 | 29 / 45 / 50 | 24 / 37 / 42 | 5 / 9 / 10 | 46 -> 136 |
+| walnut | 25 | 36 / 47 / 49 | 25 / 32 / 33 | 16 / 20 / 21 | 365 -> 609 |
+| willow | 12.5 | 18 / 24 / 25 | 11 / 16 / 17 | 10 / 14 / 15 | 136 -> 258 |
+
+`dwarfbirch` and `sugarmaplesmall` are shrubs and stay as they are. `deadacacia` has acacia's factor, `deadkapok`'s target keeps
+the snag below the living canopy.
+
+Sizes hardly depend on the climates assumed: with much more or much less high ground, medians move by about 3%
+(redwood 5%). River birch and Norway maple have other spawn weights in 1.22.7 than in 1.23, and so
+other sizes. The factors aim between the two: river birch and Norway maple come out about 10% shorter than the table in 1.22.7, and
+about 10% taller in 1.23.
+
+### Widths
+
+| Generator | Height median | Crown | Trunk blocks at the base | 2x2 core | Blocks per tree |
+| --- | --- | --- | --- | --- | --- |
+| acacia | 12 -> 12 | 15 -> 15 | 1 (1) -> 1 (1) | - | 76 -> 76 |
+| baldcypress | 30 -> 30 | 10 -> 10 | 1 (1) -> 1 (4) | 37% of trees, 70 % up | 88 -> 94 |
+| baldcypressswamp | 30 -> 30 | 9 -> 9 | 1 (1) -> 1 (4) | 37% of trees, 73 % up | 77 -> 83 |
+| bristleconepine | 10 -> 10 | 7 -> 7 | 1 (1) -> 1 (1) | - | 61 -> 61 |
+| crimsonkingmaple | 14 -> 14 | 8 -> 10 | 1 (1) -> 1 (1) | - | 129 -> 186 |
+| deadacacia | 11 -> 11 | 6 -> 6 | 1 (1) -> 1 (1) | - | 18 -> 18 |
+| deadkapok | 30 -> 30 | 8 -> 8 | 1 (1) -> 1 (1) | - | 89 -> 89 |
+| deepforestlarch | 33 -> 33 | 5 -> 5 | 1 (1) -> 1 (1) | - | 44 -> 44 |
+| dwarfbirch | 1 -> 1 | 3 -> 3 | 0 (1) -> 0 (1) | - | 9 -> 9 |
+| ebony | 19 -> 19 | 11 -> 9 | 1 (1) -> 1 (1) | - | 344 -> 243 |
+| englishoak | 24 -> 24 | 11 -> 15 | 1 (1) -> 1 (4) | 2% of trees, 100 % up | 798 -> 1366 |
+| fir | 39 -> 39 | 7 -> 7 | 1 (1) -> 1 (4) | 15% of trees, 100 % up | 346 -> 346 |
+| greenspirecypress | 25 -> 25 | 1 -> 1 | 0 (1) -> 0 (1) | - | 25 -> 25 |
+| himalayanbirch | 17 -> 17 | 11 -> 11 | 1 (1) -> 1 (1) | - | 77 -> 77 |
+| japanesemaple | 8 -> 8 | 11 -> 11 | 5 (8) -> 5 (8) | 89% of trees, 100 % up | 149 -> 149 |
+| kapok | 48 -> 48 | 7 -> 19 | 1 (1) -> 4 (16) | 58% of trees, 100 % up | 147 -> 796 |
+| larch | 34 -> 34 | 9 -> 9 | 1 (1) -> 1 (1) | - | 191 -> 191 |
+| largekapok | 66 -> 66 | 24 -> 24 | 4 (4) -> 12 (12) | 100% of trees, 97 % up | 2674 -> 2738 |
+| largekapok2 | 65 -> 65 | 23 -> 23 | 4 (4) -> 12 (12) | 100% of trees, 100 % up | 2551 -> 2591 |
+| mountainmaple | 6 -> 6 | 7 -> 7 | 1 (1) -> 1 (1) | - | 56 -> 56 |
+| mountainpine | 11 -> 11 | 6 -> 6 | 1 (1) -> 1 (1) | - | 28 -> 28 |
+| norwaymaple | 24 -> 24 | 6 -> 11 | 1 (1) -> 1 (1) | - | 104 -> 389 |
+| oldenglishoak | 30 -> 30 | 39 -> 39 | 4 (4) -> 12 (12) | 100% of trees, 89 % up | 2099 -> 2104 |
+| oldkapok | 58 -> 58 | 31 -> 31 | 4 (4) -> 4 (4) | 100% of trees, 100 % up | 6274 -> 6274 |
+| pricklymoses | 4 -> 4 | 3 -> 3 | 0 (0) -> 0 (0) | - | 8 -> 8 |
+| purpleheart | 40 -> 40 | 15 -> 16 | 1 (1) -> 1 (4) | 30% of trees, 75 % up | 518 -> 599 |
+| redwoodpine | 73 -> 73 | 15 -> 15 | 4 (4) -> 12 (24) | 100% of trees, 100 % up | 529 -> 689 |
+| riverbirch | 20 -> 20 | 8 -> 14 | 1 (1) -> 1 (1) | - | 83 -> 285 |
+| scotspine | 29 -> 29 | 11 -> 7 | 1 (1) -> 1 (1) | - | 126 -> 82 |
+| silverbirch | 19 -> 20 | 6 -> 10 | 1 (1) -> 1 (1) | - | 75 -> 155 |
+| sugarmaple | 25 -> 25 | 8 -> 13 | 1 (1) -> 1 (1) | - | 162 -> 316 |
+| sugarmaplesmall | 5 -> 5 | 4 -> 4 | 0 (3) -> 0 (3) | - | 16 -> 16 |
+| truemulga | 10 -> 10 | 6 -> 6 | 1 (1) -> 1 (1) | - | 17 -> 17 |
+| vineykapok | 24 -> 24 | 21 -> 21 | 1 (1) -> 1 (1) | - | 136 -> 136 |
+| walnut | 25 -> 25 | 15 -> 15 | 1 (1) -> 1 (1) | - | 609 -> 597 |
+| willow | 11 -> 13 | 10 -> 15 | 1 (1) -> 1 (4) | 8% of trees, 100 % up | 258 -> 729 |
+
+### The mod's own generators
+
+| Generator | Height | Crown | Trunk at the base | Blocks per tree | ms per tree |
+| --- | --- | --- | --- | --- | --- |
+| willow (mod generator) | 14 / 18 / 19 | 15 / 20 | 1 (4) | 498 | 0.9 |
+| englishoak (mod generator) | 22 / 30 / 35 | 21 / 30 | 4 (11) | 935 | 1.1 |
+| sugi (added species) | 34 / 47 / 51 | 8 / 12 | 1 (4) | 386 | 0.3 |
+| hinoki (added species) | 24 / 33 / 36 | 7 / 9 | 1 (1) | 200 | 0.1 |
+| momifir (added species) | 33 / 46 / 50 | 10 / 15 | 1 (4) | 443 | 0.3 |
+| giantsequoia (added species) | 68 / 87 / 92 | 20 / 27 | 35 (122) | 1716 | 2.1 |
+| redmangrove (added species) | 13 / 19 / 21 | 10 / 12 | 10 (15) | 142 | 0.2 |
+| blackmangrove (added species) | 10 / 15 / 16 | 9 / 15 | 1 (1) | 201 | 0.2 |
+
+At the real sizes, 0.5.0 grew oaks of 30 / 36 / 37 blocks with 2826 blocks each, 62% of them over the axe's limit,
+and willows of 20 / 26 / 28.
+
+### Chopping
+
+| Generator | Blocks per tree | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |
+| --- | --- | --- | --- | --- | --- |
+| englishoak (game, unscaled) | 380 | 0.1 / 1.0 | 0% | 0% (0%) | 21 |
+| englishoak (mod generator) | 1073 | 0.3 / 0.8 | 0% | 19% (24%) | 35 |
+| willow (game, unscaled) | 143 | 18.6 / 35.0 | 13% | 0% (0%) | 12 |
+| willow (mod generator) | 514 | 4.3 / 7.8 | 0% | 0% (0%) | 23 |
+| sugi (added species) | 434 | 0.4 / 1.1 | 0% | 0% (0%) | 21 |
+| hinoki (added species) | 208 | 0.2 / 0.8 | 0% | 0% (0%) | 15 |
+| momifir (added species) | 473 | 0.3 / 0.8 | 0% | 0% (0%) | 22 |
+| giantsequoia (added species) | 1751 | 3.2 / 4.7 | 0% | 30% (31%) | 47 |
+| redmangrove (added species) | 160 | 0.0 / 0.0 | 0% | 0% (0%) | 15 |
+| blackmangrove (added species) | 221 | 0.1 / 1.6 | 0% | 0% (0%) | 17 |
+
+For the red mangrove, "left" counts leaves only: the feet of its prop roots stay standing on the ground.
+
+### Mangroves (0.7.0)
+
+Median height above the surface in water 0 / 1 / 2 / 3 deep: red 14 / 14 / 14 / 14, black 11 / 11 / 11 / 11.
+
+Dedicated servers, 12 spots each of 5x5 chunks on warm sea coasts (landcover 50%): 1.22.7 grew 0 to 56 red and 0 to 29 black
+mangroves per spot, 1.23.0-pre4 0 to 124 and 0 to 34. The coast pass took under 1 ms per chunk. In worlds without sea, tropical spots
+grew 0 to 26 red mangroves in fresh water.
+
+### Spacing
+
+| CrownSpacing | Trees per ha | Big trees per ha | Median distance to nearest tree | Big crowns merged | Clark-Evans |
+| --- | --- | --- | --- | --- | --- |
+| 0 (game) | 685 | 294 | 2.0 m | 100% | 0.99 |
+| 0.4 | 389 | 128 | 3.2 m | 94% | 1.28 |
+| 0.55 | 300 | 87 | 3.6 m | 76% | 1.32 |
+| 0.7 | 238 | 64 | 4.1 m | 52% | 1.34 |
+| 1.0 | 163 | 37 | 5.4 m | 9% | 1.39 |
+
+### After another tree mod
 
 | Generator | Before | With the mod | Blocks |
 | --- | --- | --- | --- |
-| englishoak (other mod: sizeMultiplier 1.6, widthloss 0.08) | 16 / 23 / 30 | 26 / 38 / 49 | 511 -> 904 |
-| scotspine (other mod: sizeMultiplier 1.3, widthloss 0.044) | 24 / 37 / 49 | 30 / 46 / 62 | 157 -> 166 |
-| redwoodpine (other mod: sizeMultiplier 1.82, widthloss 0.03) | 48 / 74 / 101 | 76 / 117 / 158 | 466 -> 583 |
+| englishoak (other mod: sizeMultiplier 1.6, widthloss 0.08) | 20 / 27 / 30 | 24 / 33 / 37 | 1068 -> 1345 |
+| scotspine (other mod: sizeMultiplier 1.3, widthloss 0.044) | 25 / 37 / 48 | 29 / 42 / 55 | 171 -> 187 |
+| redwoodpine (other mod: sizeMultiplier 1.82, widthloss 0.03) | 45 / 69 / 94 | 73 / 111 / 149 | 410 -> 529 |
 
-## Simulator calibration
+# Earlier measurements
 
-Output of `python calibrate.py <treegen dir> <treengenproperties.json> 150` on Vintage Story 1.23.0-pre3 files (identical in 1.22.7). Heights are blocks above ground; crown width is the median spread in blocks; blocks per tree is the median number placed (a rough worldgen cost).
-
-| Generator | Target m | Factor | Vanilla median / p90 / max | New median / p90 / max | Crown width vanilla -> new | Blocks per tree vanilla -> new |
-| --- | --- | --- | --- | --- | --- | --- |
-| acacia | 12 | 1.89 | 6 / 10 / 13 | 12 / 18 / 23 | 13 -> 19 | 196 -> 273 |
-| baldcypress | 30 | 2.3 | 12 / 16 / 18 | 29 / 37 / 43 | 10 -> 10 | 39 -> 86 |
-| baldcypressswamp | 30 | 2.41 | 13 / 15 / 18 | 31 / 38 / 42 | 10 -> 10 | 40 -> 83 |
-| bristleconepine | 10 | 1.4 | 7 / 11 / 13 | 9 / 13 / 19 | 6 -> 6 | 35 -> 46 |
-| crimsonkingmaple | 13.5 | 1.74 | 8 / 12 / 14 | 14 / 18 / 21 | 7 -> 8 | 96 -> 172 |
-| deepforestlarch | 35 | 2.51 | 15 / 22 / 27 | 38 / 56 / 67 | 8 -> 8 | 34 -> 64 |
-| ebony | 20 | 2.28 | 8 / 14 / 17 | 19 / 31 / 39 | 8 -> 9 | 81 -> 193 |
-| englishoak | 25 | 2.7 | 9 / 13 / 17 | 26 / 37 / 48 | 9 -> 11 | 288 -> 1304 |
-| fir | 40 | 2.86 | 13 / 19 / 25 | 40 / 62 / 74 | 8 -> 10 | 161 -> 644 |
-| greenspirecypress | 25 | 3.2 (raised to 3.8 after the engine check) | 7 / 10 / 13 | 25 / 32 / 40 | 2 -> 2 | 7 -> 25 |
-| himalayanbirch | 17.5 | 4.31 | 4 / 6 / 7 | 17 / 26 / 32 | 8 -> 20 | 41 -> 97 |
-| japanesemaple | 8 | 1.48 | 6 / 10 / 14 | 8 / 14 / 19 | 10 -> 12 | 80 -> 112 |
-| kapok | 50 | 8.61 | 10 / 15 / 18 | 56 / 83 / 121 | 8 -> 9 | 136 -> 316 |
-| larch | 35 | 2.97 | 10 / 16 / 21 | 33 / 52 / 61 | 8 -> 9 | 89 -> 174 |
-| largekapok | 65 | 2.83 | 28 / 30 / 31 | 64 / 70 / 77 | 24 -> 25 | 12366 -> 13778 |
-| largekapok2 | 65 | 1.88 | 35 / 35 / 36 | 65 / 66 / 67 | 24 -> 24 | 8112 -> 8976 |
-| mountainmaple | 5.5 | 0.83 | 7 / 11 / 13 | 6 / 8 / 12 | 5 -> 5 | 97 -> 81 |
-| mountainpine | 11.5 | 1.48 | 7 / 12 / 16 | 11 / 19 / 23 | 6 -> 9 | 17 -> 22 |
-| norwaymaple | 25 | 1.89 | 13 / 20 / 24 | 25 / 38 / 47 | 5 -> 5 | 104 -> 144 |
-| oldenglishoak | 30 | 1.68 | 21 / 23 / 25 | 29 / 33 / 34 | 28 -> 42 | 2584 -> 4093 |
-| oldkapok | 60 | 3.38 | 26 / 40 / 57 | 53 / 89 / 108 | 30 -> 29 | 7536 -> 7589 |
-| pricklymoses | 3.5 | 1.23 | 3 / 5 / 6 | 4 / 6 / 8 | 4 -> 4 | 7 -> 12 |
-| purpleheart | 40 | 2.91 | 17 / 26 / 28 | 40 / 56 / 66 | 12 -> 13 | 332 -> 552 |
-| redwoodpine | 75 | 2.44 | 31 / 45 / 62 | 70 / 114 / 161 | 19 -> 16 | 508 -> 594 |
-| riverbirch | 20 | 2.33 | 8 / 13 / 16 | 21 / 30 / 37 | 7 -> 11 | 70 -> 116 |
-| scotspine | 30 | 1.63 | 19 / 28 / 33 | 31 / 49 / 61 | 12 -> 11 | 116 -> 138 |
-| silverbirch | 20 | 1.95 | 10 / 15 / 17 | 20 / 29 / 36 | 7 -> 8 | 91 -> 139 |
-| sugarmaple | 25 | 3.96 | 9 / 12 / 15 | 23 / 34 / 41 | 8 -> 8 | 128 -> 170 |
-| truemulga | 10 | 3.96 | 3 / 4 / 6 | 10 / 16 / 20 | 6 -> 12 | 9 -> 22 |
-| vineykapok | 25 | 5.29 | 5 / 7 / 9 | 23 / 40 / 48 | 8 -> 24 | 60 -> 153 |
-| walnut | 25 | 2.26 | 11 / 17 / 19 | 23 / 34 / 46 | 10 -> 11 | 153 -> 373 |
-| willow | 17.5 | 2.48 | 8 / 11 / 14 | 17 / 25 / 32 | 9 -> 9 | 186 -> 212 |
-
-Set by hand (not calibrated): `dwarfbirch` 1.0 and `sugarmaplesmall` 1.0 (shrubs, left as they are), `deadacacia` 1.89 (same as acacia), `deadkapok` 2.5 (snag stays below the living canopy).
-
-## Widths
-
-`tools/EngineCheck` with 200 trees per generator on Vintage Story 1.23.0-pre4 files, with the height factors applied.
-
-| Generator | Height median | Crown | Trunk blocks at the base | Blocks per tree |
-| --- | --- | --- | --- | --- |
-| acacia | 12 -> 12 | 16 -> 16 | 1 (1) -> 1 (1) | 106 -> 106 |
-| baldcypress | 29 -> 29 | 9 -> 9 | 1 (1) -> 1 (4) | 72 -> 74 |
-| baldcypressswamp | 30 -> 30 | 9 -> 9 | 1 (1) -> 1 (4) | 72 -> 74 |
-| bristleconepine | 9 -> 9 | 5 -> 5 | 1 (1) -> 1 (1) | 37 -> 37 |
-| crimsonkingmaple | 13 -> 13 | 7 -> 9 | 1 (1) -> 1 (1) | 93 -> 158 |
-| deadacacia | 7 -> 7 | 4 -> 4 | 1 (1) -> 1 (1) | 10 -> 10 |
-| deadkapok | 30 -> 30 | 5 -> 5 | 1 (1) -> 1 (1) | 65 -> 65 |
-| deepforestlarch | 36 -> 36 | 6 -> 6 | 1 (1) -> 1 (1) | 57 -> 57 |
-| dwarfbirch | 2 -> 2 | 5 -> 5 | 0 (1) -> 0 (1) | 14 -> 14 |
-| ebony | 19 -> 19 | 9 -> 9 | 1 (1) -> 1 (1) | 185 -> 230 |
-| englishoak | 25 -> 25 | 9 -> 15 | 1 (1) -> 1 (4) | 515 -> 1373 |
-| fir | 39 -> 39 | 9 -> 9 | 1 (1) -> 1 (4) | 417 -> 417 |
-| greenspirecypress | 25 -> 25 | 1 -> 1 | 0 (1) -> 0 (1) | 25 -> 25 |
-| himalayanbirch | 17 -> 17 | 10 -> 10 | 1 (1) -> 1 (1) | 57 -> 57 |
-| japanesemaple | 8 -> 8 | 9 -> 9 | 4 (7) -> 4 (7) | 81 -> 81 |
-| kapok | 52 -> 53 | 7 -> 19 | 1 (1) -> 4 (16) | 180 -> 812 |
-| larch | 32 -> 32 | 7 -> 7 | 1 (1) -> 1 (1) | 133 -> 133 |
-| largekapok | 64 -> 64 | 24 -> 24 | 4 (4) -> 12 (12) | 2594 -> 2650 |
-| largekapok2 | 65 -> 65 | 23 -> 23 | 4 (4) -> 12 (12) | 2541 -> 2581 |
-| mountainmaple | 6 -> 6 | 5 -> 5 | 1 (1) -> 1 (1) | 42 -> 42 |
-| mountainpine | 11 -> 11 | 5 -> 5 | 1 (1) -> 1 (1) | 24 -> 24 |
-| norwaymaple | 25 -> 25 | 5 -> 11 | 1 (1) -> 1 (1) | 84 -> 383 |
-| oldenglishoak | 30 -> 30 | 38 -> 38 | 4 (4) -> 12 (12) | 2105 -> 2129 |
-| oldkapok | 60 -> 60 | 30 -> 30 | 4 (4) -> 4 (4) | 4910 -> 4910 |
-| pricklymoses | 4 -> 4 | 3 -> 3 | 0 (0) -> 0 (0) | 10 -> 10 |
-| purpleheart | 40 -> 40 | 11 -> 14 | 1 (1) -> 1 (4) | 321 -> 504 |
-| redwoodpine | 74 -> 74 | 16 -> 16 | 4 (4) -> 16 (24) | 553 -> 749 |
-| riverbirch | 20 -> 20 | 7 -> 11 | 1 (1) -> 1 (1) | 66 -> 185 |
-| scotspine | 28 -> 28 | 10 -> 7 | 1 (1) -> 1 (1) | 111 -> 81 |
-| silverbirch | 19 -> 19 | 7 -> 9 | 1 (1) -> 1 (1) | 80 -> 140 |
-| sugarmaple | 25 -> 25 | 7 -> 12 | 1 (1) -> 1 (1) | 144 -> 277 |
-| sugarmaplesmall | 4 -> 4 | 4 -> 4 | 0 (3) -> 0 (3) | 14 -> 14 |
-| truemulga | 10 -> 10 | 6 -> 6 | 1 (1) -> 1 (1) | 16 -> 16 |
-| vineykapok | 25 -> 25 | 21 -> 21 | 1 (1) -> 1 (1) | 114 -> 114 |
-| walnut | 23 -> 23 | 9 -> 15 | 1 (1) -> 1 (4) | 286 -> 581 |
-| willow | 12 -> 14 | 7 -> 17 | 1 (1) -> 1 (4) | 129 -> 603 |
-
-`python calibrate_widths.py <treegen dir> <treengenproperties.json> 120` (simulator):
-
-| Generator | Crown target m | Crown factor | Crown with heights only -> with widths, m | Trunk diameter m | Trunk blocks at the base, median (max) | Blocks per tree |
-| --- | --- | --- | --- | --- | --- | --- |
-| acacia | - | 1.0 | 19 -> 19 | - | 1 -> 1 (1) | 288 -> 288 |
-| baldcypress | - | 1.0 | 10 -> 10 | 1.6 | 1 -> 1 (4) | 87 -> 91 |
-| baldcypressswamp | - | 1.0 | 10 -> 10 | 1.6 | 1 -> 4 (4) | 88 -> 92 |
-| bristleconepine | - | 1.0 | 6 -> 6 | - | 1 -> 1 (1) | 47 -> 47 |
-| crimsonkingmaple | 10 | 1.48 | 8 -> 11 | - | 1 -> 1 (1) | 159 -> 290 |
-| deadacacia | - | 1.0 | 7 -> 7 | - | 1 -> 1 (1) | 16 -> 16 |
-| deadkapok | - | 1.0 | 6 -> 6 | - | 1 -> 1 (1) | 64 -> 64 |
-| deepforestlarch | - | 1.0 | 8 -> 8 | - | 1 -> 1 (1) | 65 -> 65 |
-| dwarfbirch | - | 1.0 | 4 -> 4 | - | 0 -> 0 (1) | 12 -> 12 |
-| ebony | 10 | 1.17 | 9 -> 10 | - | 1 -> 1 (1) | 223 -> 296 |
-| englishoak | 16 | 1.74 | 11 -> 16 | 1.2 | 1 -> 1 (4) | 1304 -> 3332 |
-| fir | - | 1.0 | 10 -> 10 | 1.2 | 1 -> 1 (4) | 572 -> 608 |
-| greenspirecypress | - | 1.0 | 2 -> 2 | - | 0 -> 0 (1) | 28 -> 28 |
-| himalayanbirch | 10 | 0.25 | 20 -> 15 | - | 1 -> 1 (1) | 100 -> 22 |
-| japanesemaple | 8 | 0.25 | 13 -> 9 | - | 4 -> 4 (7) | 150 -> 42 |
-| kapok | 30 | 4.32 | 9 -> 30 | 2.0 | 1 -> 4 (16) | 316 -> 10192 |
-| larch | - | 1.0 | 8 -> 8 | - | 1 -> 1 (1) | 152 -> 152 |
-| largekapok | 32 | 1.4 | 25 -> 32 | 3.0 | 4 -> 12 (12) | 13870 -> 42416 |
-| largekapok2 | 32 | 1.43 | 24 -> 32 | 3.0 | 4 -> 12 (12) | 8979 -> 29997 |
-| mountainmaple | - | 1.0 | 5 -> 5 | - | 1 -> 1 (1) | 81 -> 81 |
-| mountainpine | - | 1.0 | 9 -> 9 | - | 1 -> 1 (1) | 22 -> 22 |
-| norwaymaple | 12 | 2.5 | 5 -> 14 | - | 1 -> 1 (1) | 144 -> 1026 |
-| oldenglishoak | 30 | 0.25 | 42 -> 42 | 3.0 | 4 -> 12 (12) | 4185 -> 364 |
-| oldkapok | - | 1.0 | 29 -> 29 | - | 4 -> 4 (4) | 7698 -> 7698 |
-| pricklymoses | - | 1.0 | 4 -> 4 | - | 0 -> 0 (0) | 12 -> 12 |
-| purpleheart | 16 | 1.31 | 12 -> 16 | 1.4 | 1 -> 1 (4) | 508 -> 940 |
-| redwoodpine | - | 1.0 | 16 -> 17 | 4.0 | 4 -> 16 (24) | 578 -> 838 |
-| riverbirch | 14 | 1.9 | 11 -> 14 | - | 1 -> 1 (1) | 113 -> 390 |
-| scotspine | 8 | 0.77 | 10 -> 8 | - | 1 -> 1 (1) | 130 -> 88 |
-| silverbirch | 10 | 1.41 | 8 -> 10 | - | 1 -> 1 (1) | 139 -> 214 |
-| sugarmaple | 13 | 1.58 | 8 -> 14 | - | 1 -> 1 (1) | 170 -> 536 |
-| sugarmaplesmall | - | 1.0 | 6 -> 6 | - | 0 -> 0 (1) | 18 -> 18 |
-| truemulga | - | 1.0 | 12 -> 12 | - | 1 -> 1 (1) | 19 -> 19 |
-| vineykapok | 15 | 0.25 | 23 -> 21 | - | 1 -> 1 (1) | 144 -> 107 |
-| walnut | 15 | 1.5 | 11 -> 15 | 1.0 | 1 -> 1 (4) | 376 -> 784 |
-| willow | 14 | 1.62 | 8 -> 13 | 1.3 | 1 -> 1 (4) | 197 -> 528 |
-
-That run had crown targets for more generators; the ones dropped from `widths.json` are explained in calibrate_widths.py. Kapok was rerun with a 20 m target: factor 2.63.
+Taken with the old size assumption, so heights and crowns are not comparable with the tables above.
 
 ## 2x2 trunks into the crown (0.2.1)
 

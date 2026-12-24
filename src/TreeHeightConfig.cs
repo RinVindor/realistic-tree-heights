@@ -7,6 +7,12 @@ namespace RealisticTreeHeights;
 /// </summary>
 public class TreeHeightConfig
 {
+    /// <summary>
+    /// Which version of the defaults this file was last updated to. Kept by the mod; no need to change it. Files
+    /// from before 0.6.0 don't have it and read as 0.
+    /// </summary>
+    public int ConfigVersion = 0;
+
     /// <summary>Turn the whole mod off without uninstalling it.</summary>
     public bool Enabled = true;
 
@@ -82,6 +88,8 @@ public class TreeHeightConfig
         ["game:hinoki"] = 1f,
         ["game:momifir"] = 1f,
         ["game:giantsequoia"] = 1f,
+        ["game:redmangrove"] = 1f,
+        ["game:blackmangrove"] = 1f,
     };
 
     /// <summary>
