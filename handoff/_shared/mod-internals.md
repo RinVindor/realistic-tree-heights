@@ -100,6 +100,20 @@ is the why behind the code.
   `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Calibrating
   leaves these entries alone.
 
+## Mangroves (`src/MangroveGenerator.cs`, `src/MangroveCoast.cs`)
+
+- Entries in `NewTrees.All` with a `MangroveForm`. Every added species' form is a `TreeForm` that creates its own
+  `AddedTreeGenerator`, so a new kind of tree needs a form, a generator and an entry.
+- The game's tree pass skips ground with fertility 0. The sea floor and beaches are sand (0), lake beds are mostly
+  `muddygravel` (30), so vanilla never plants a tree in the sea. `MangroveCoast` is the mod's own Vegetation pass for the sea
+  coast; the red mangrove's `TreeVariant` (habitat Water) covers fresh water through the game's list. The game's own
+  water trees stop at 24 C. `CoastOnly` keeps the black mangrove out of that list.
+- `MangroveCoast` leaves a chunk at once if the region's `OceanMap` is 0 around it. It skips sandy beaches
+  (`BeachMap` over 0.5, as in `GenBlockLayers.GenBeach`) and asks `GenVegetationAndPatches.patchMod` (private, by reflection)
+  so nothing grows into story locations. 1.23 has a separate `SeedWorldgen`, read by reflection because 1.22 lacks it.
+- `OwnTreeGenerator.ShapeAt` lets a tree adapt to its place (water depth); `AfterPlacing` runs once its blocks are in.
+- EngineCheck's `MangroveCheck` grows them in a small sea; `ENGINECHECK_DUMP=<folder>` writes the blocks as CSV for drawing.
+
 ## Spacing (`CrownSpacing`)
 
 - `src/Spacing.cs`. Worldgen trees come from `GenVegetationAndPatches.genTrees` (VSEssentials): about

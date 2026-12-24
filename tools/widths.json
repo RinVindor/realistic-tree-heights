@@ -15,7 +15,9 @@
     "sugi": 1.0,
     "hinoki": 1.0,
     "momifir": 1.0,
-    "giantsequoia": 1.0
+    "giantsequoia": 1.0,
+    "redmangrove": 1.0,
+    "blackmangrove": 1.0
   },
   "trunk": {
     "baldcypress": 1.6,
@@ -71,7 +73,9 @@
     "sugi": 0.975,
     "hinoki": 0.975,
     "momifir": 0.975,
-    "giantsequoia": 0.925
+    "giantsequoia": 0.925,
+    "redmangrove": 1.0,
+    "blackmangrove": 0.95
   },
   "crownWidth": {
     "acacia": 15,
@@ -113,6 +117,8 @@
     "sugi": 8,
     "hinoki": 7,
     "momifir": 10,
-    "giantsequoia": 20
+    "giantsequoia": 20,
+    "redmangrove": 9,
+    "blackmangrove": 9
   }
 }

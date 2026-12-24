@@ -9,7 +9,8 @@ A typical English oak becomes about 22 m instead of 12 m, a coast redwood about 
 Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks grow trunks wider than
 one block, and crowns that are too narrow for their species spread wider.
 
-It also adds four species the game doesn't have: **sugi**, **hinoki**, **momi fir** and **giant sequoia** (below).
+It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir**, **giant sequoia**, and
+**red** and **black mangroves** along warm coasts (below).
 
 Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Only the server (or single-player) needs it.
 
@@ -209,6 +210,8 @@ Typical oak: 22 m tall with a 21 m crown (real: 20-30 m, open-grown crown 20-25 
 
 ## Added species
 
+### Conifers
+
 Four conifers, grown by the mod's own generator (`src/ConiferGenerator.cs`; sizes, shapes and climates in
 `src/NewTrees.cs`). They appear in newly generated forest where the climate suits them. Heights are for 300
 trees at worldgen sizes.
@@ -226,6 +229,27 @@ trees at worldgen sizes.
 - `Generators` and `CrownFactors` have an entry for each (default `1.0`): `0.5` halves the height or crown.
 - Chopping a giant sequoia brings down all its logs, up to about 2400 (each one wears the axe). About 1 in 3
   is over the axe's 2500-block limit, so some of its leaves stay and decay. The widest trunks leave a slanted stump.
+
+### Mangroves
+
+Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by `src/MangroveCoast.cs`.
+
+| Species | Height, median (largest), m | Real, m | Form | Grows in | Wood |
+| --- | --- | --- | --- | --- | --- |
+| Red mangrove (`redmangrove`) | 13 (21) | 10-15 on open coast, 20-25 along sheltered water | Slender trunk on arching prop roots, narrow uneven crown | Salt water up to 3 blocks deep and its edge; also shallow tropical fresh water near sea level | Purpleheart |
+| Black mangrove (`blackmangrove`) | 10 (16) | 10-15 | Short trunk under a broad, rounded crown | Low ground up to about 9 blocks behind the water | Ebony |
+
+- They need a yearly mean of 19 C or more at sea level. Cool (below 25 C) and dry coasts have lower trees.
+- Groves alternate with open coast, and places where the game makes a sandy beach stay open. Sand and gravel
+  around the trees turns to muddy gravel.
+- In water the tree stands higher by the water's depth, and its roots reach down to the bottom.
+- The default world is 97.5% land, so sea coasts are rare. Lower "Landcover" when you create a world to see more
+  of them. Without sea, red mangroves still grow in tropical lakes near sea level.
+- The black mangrove's breathing roots (thin upright pegs in the mud) are left out: the game has no block that fits.
+- Like the conifers they use a game tree's blocks, picked for a similarly hard wood, so they drop purpleheart
+  and ebony wood and seeds, and those seeds grow the game's own trees.
+- Chopping the trunk brings down the crown and the upper roots. The feet of the prop roots stay in the ground.
+- `Generators`, `CrownFactors` and `AddedTrees` have an entry for each. Spaced by `CrownSpacing` like other trees.
 
 ## Spacing
 

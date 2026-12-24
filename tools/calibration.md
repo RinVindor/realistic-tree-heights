@@ -108,6 +108,8 @@ about 10% taller in 1.23.
 | hinoki (added species) | 24 / 33 / 36 | 7 / 9 | 1 (1) | 200 | 0.1 |
 | momifir (added species) | 33 / 46 / 50 | 10 / 15 | 1 (4) | 443 | 0.3 |
 | giantsequoia (added species) | 68 / 87 / 92 | 20 / 27 | 35 (122) | 1716 | 2.1 |
+| redmangrove (added species) | 13 / 19 / 21 | 10 / 12 | 10 (15) | 142 | 0.2 |
+| blackmangrove (added species) | 10 / 15 / 16 | 9 / 15 | 1 (1) | 201 | 0.2 |
 
 At the real sizes, 0.5.0 grew oaks of 30 / 36 / 37 blocks with 2826 blocks each, 62% of them over the axe's limit,
 and willows of 20 / 26 / 28.
@@ -124,6 +126,18 @@ and willows of 20 / 26 / 28.
 | hinoki (added species) | 208 | 0.2 / 0.8 | 0% | 0% (0%) | 15 |
 | momifir (added species) | 473 | 0.3 / 0.8 | 0% | 0% (0%) | 22 |
 | giantsequoia (added species) | 1751 | 3.2 / 4.7 | 0% | 30% (31%) | 47 |
+| redmangrove (added species) | 160 | 0.0 / 0.0 | 0% | 0% (0%) | 15 |
+| blackmangrove (added species) | 221 | 0.1 / 1.6 | 0% | 0% (0%) | 17 |
+
+For the red mangrove, "left" counts leaves only: the feet of its prop roots stay standing on the ground.
+
+### Mangroves (0.7.0)
+
+Median height above the surface in water 0 / 1 / 2 / 3 deep: red 14 / 14 / 14 / 14, black 11 / 11 / 11 / 11.
+
+Dedicated servers, 12 spots each of 5x5 chunks on warm sea coasts (landcover 50%): 1.22.7 grew 0 to 56 red and 0 to 29 black
+mangroves per spot, 1.23.0-pre4 0 to 124 and 0 to 34. The coast pass took under 1 ms per chunk. In worlds without sea, tropical spots
+grew 0 to 26 red mangroves in fresh water.
 
 ### Spacing
 

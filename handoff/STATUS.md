@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-23. Update this file at the end of every session.
+Updated 2026-12-24. Update this file at the end of every session.
 
 ## Versions
 
@@ -13,6 +13,7 @@ Updated 2026-12-23. Update this file at the end of every session.
 | 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 | 0.4.2 | 2026-12-17 | Spacing loosened after the user found 0.4.1 too sparse and even: random tolerance per tree, spaced by the smaller crown, default 0.55 (~340 trees/ha, ~80 big, as in European old growth) |
 | 0.4.1 | 2026-12-17 | `CrownSpacing` (default 0.8): worldgen trees spaced by crown size (`src/Spacing.cs`). Dense forest goes from about 680 to 115 trees per ha. User noticed real-size crowns merging |
+| 0.7.0 | 2026-12-24 | Red and black mangroves (`src/MangroveGenerator.cs`, `src/MangroveCoast.cs`): warm sea coasts, and red ones in tropical fresh water. Built on 0.6.0 |
 | 0.6.0 | 2026-12-23 | Heights and crowns recalibrated to the sizes worldgen really gives (many were 10-60% too tall in game, a few too short). Calibration now runs in EngineCheck, which fails when a height is off. `ConfigVersion`: old defaults in a config file are updated once |
 | 0.5.0 | 2026-12-23 | Four added species: sugi, hinoki, momi fir, giant sequoia (`src/NewTrees.cs`, `src/ConiferGenerator.cs`), in worldgen and `/wgen tree`; `AddedTrees` config. Built on 0.4.3 |
 | 0.4.3 | 2026-12-23 | The mod's oaks and willows fall in one piece when chopped: numbered leaves per tree, no logs hanging from leaves. Chop test in EngineCheck |
@@ -26,6 +27,9 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.5.0.
 - EngineCheck numbers in `tools/calibration.md` (300 trees per generator), on 1.22.7 and 1.23.0-pre4.
 
 ## Open
+
+- 0.7.0 mangroves: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and servers of both versions grew them. Not seen in
+  game yet. They borrow purpleheart and ebony wood; the open question about own wood and seeds covers them too.
 
 - 0.5.0 added species: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and dedicated servers of both versions generated
   terrain with them without errors. Nobody has looked at them in game yet. They have no wood or seeds of their own (they drop

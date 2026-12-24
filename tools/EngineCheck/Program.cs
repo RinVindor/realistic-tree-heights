@@ -158,12 +158,12 @@ var failures = new List<string>();
     }
     foreach (var sp in NewTrees.All)
     {
-        var types = ChopCheck.Blocks(vs, sp.Source == "game:fir" ? "pine" : "redwood");
+        var types = ChopCheck.Blocks(vs, sp.Source == "game:fir" ? "pine" : sp.Source == "game:redwoodpine" ? "redwood" : sp.Source.Substring(5));
         var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
         ChopCheck.Resolve(c, types);
         c.treeBlocks.otherLogBlockId = 0; // a resin log fells like a plain one, and isn't among these blocks
         string label = sp.Code.Substring(5) + " (added species)";
-        var r = ChopCheck.Run(NewTree(sp, c), types, q => NewTreeSize(sp, q), Math.Min(n, 200));
+        var r = ChopCheck.Run(NewTree(sp, c), types, q => NewTreeSize(sp, q), Math.Min(n, 200), sp.Form is MangroveForm { PropRoots: true });
         Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
         if (r.LogsLeftTrees > 0 || r.OverLogsLeft > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90)
             failures.Add($"{label}: chopping leaves {r.LeftMedian:0.0}% (median) / {r.LeftP90:0.0}% (p90) of the tree standing, limit {maxLeftMedian}% / {maxLeftP90}%; {r.LogsLeftTrees + r.OverLogsLeft} trees keep logs above the stump, limit 0");
@@ -207,6 +207,9 @@ foreach (var (name, crown) in crownMedians)
     if (HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees") == null) failures.Add("WgenTreeSupplier.LoadTrees not found: the added species would never spawn");
     ClimateCheck.Run(vs, props, failures);
 }
+
+// Mangroves standing in water on a sloping bottom.
+MangroveCheck.Run(vs, sp => NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"))), failures);
 
 // Crown spacing in worldgen (CrownSpacing): the Harmony postfix must apply to this game version, and a
 // dense temperate forest laid out the way the game does it (random spots per 32x32 chunk) should thin out
@@ -282,8 +285,8 @@ foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("sco
 foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);
 return failures.Count == 0 ? 0 : 1;
 
-static ConiferGenerator NewTree(NewTrees.Species sp, TreeGenConfig source) =>
-    ConiferGenerator.TryCreate(sp.Form, new TreeGen(source, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), source, 1f);
+static AddedTreeGenerator NewTree(NewTrees.Species sp, TreeGenConfig source) =>
+    sp.Form.Create(new TreeGen(source, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), source, 1f);
 
 static float NewTreeSize(NewTrees.Species sp, Random rnd) => sp.Climate.MinSize + (float)rnd.NextDouble() * (sp.Climate.MaxSize - sp.Climate.MinSize);
 

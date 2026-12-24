@@ -84,7 +84,9 @@ public static class ChopCheck
         foreach (int id in blocks.Keys) if (id != 0) b.blockIds.Add(id);
     }
 
-    public static Result Run(ITreeGenerator gen, Dictionary<int, Block> blocks, System.Func<Random, float> size, int n)
+    /// <param name="propRoots">Leave logs out of the share left standing: the axe follows a tree upwards, so the feet of prop
+    /// roots stay behind on the ground. Logs left hanging in the air still count (LogsLeftTrees).</param>
+    public static Result Run(ITreeGenerator gen, Dictionary<int, Block> blocks, System.Func<Random, float> size, int n, bool propRoots = false)
     {
         var axe = (ItemAxe)RuntimeHelpers.GetUninitializedObject(typeof(ItemAxe));
         var rnd = new Random(1);
@@ -106,7 +108,7 @@ public static class ChopCheck
                 .Select(p => (p.X, p.Y, p.Z)).ToHashSet();
             var rest = w.Placed.Where(kv => !felled.Contains(kv.Key)).ToList();
             count.Add(w.Placed.Count);
-            double percent = 100.0 * rest.Count / w.Placed.Count;
+            double percent = 100.0 * rest.Count(kv => !propRoots || kv.Value != 1) / w.Placed.Count;
             effort.Add(Math.Max(1.0, Math.Sqrt(resistance / 1.45)));
             // The axe goes outwards twice as far as it is above the cut, so on a trunk many blocks wide it leaves a
             // slanted stump: those logs stand on the ground. Any other log left above the cut hangs in the air.
@@ -124,13 +126,16 @@ public static class ChopCheck
     }
 }
 
-/// <summary>An empty world 9999 blocks tall that keeps the blocks placed in it.</summary>
+/// <summary>A world 9999 blocks tall with flat ground up to y 100, that keeps the blocks placed in it.</summary>
 public class BlockWorld : DispatchProxy
 {
     public Dictionary<int, Block> Types;
     public readonly Dictionary<(int x, int y, int z), int> Placed = new();
 
-    private int At(int x, int y, int z) => Placed.TryGetValue((x, y, z), out int id) ? id : 0;
+    private int At(int x, int y, int z) => Placed.TryGetValue((x, y, z), out int id) ? id : y <= 100 ? Ground : 0;
+    private const int Ground = 99;
+    private static readonly Block ground = new() { BlockId = Ground, Code = new AssetLocation("soil"), Replaceable = 300, BlockMaterial = EnumBlockMaterial.Soil };
+    private Block Type(int id) => id == Ground ? ground : Types[id];
 
     protected override object Invoke(MethodInfo m, object[] a)
     {
@@ -140,10 +145,10 @@ public class BlockWorld : DispatchProxy
             case "get_MapSizeY": return 9999;
             case "GetRainMapHeightAt": return Placed.Keys.Where(k => a[0] is BlockPos q && k.x == q.X && k.z == q.Z).Select(k => k.y).DefaultIfEmpty(0).Max();
             case "GetBlockId": return a[0] is BlockPos p ? At(p.X, p.Y, p.Z) : At((int)a[0], (int)a[1], (int)a[2]);
-            case "GetBlockRaw": return Types[At((int)a[0], (int)a[1], (int)a[2])];
+            case "GetBlockRaw": return Type(At((int)a[0], (int)a[1], (int)a[2]));
             case "GetBlock":
-                if (a[0] is int id && a.Length == 1) return Types[id];
-                if (a[0] is BlockPos bp) return Types[At(bp.X, bp.Y, bp.Z)];
+                if (a[0] is int id && a.Length == 1) return Type(id);
+                if (a[0] is BlockPos bp) return Type(At(bp.X, bp.Y, bp.Z));
                 if (a[0] is AssetLocation code) return Types.Values.FirstOrDefault(b => b.Code.Path == code.Path);
                 return Types[0];
             case "GetBlockOnSide": return Types[0];

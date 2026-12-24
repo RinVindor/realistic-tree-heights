@@ -9,7 +9,7 @@ using Vintagestory.ServerMods.NoObf;
 namespace RealisticTreeHeights;
 
 /// <summary>
-/// Tree species the game doesn't have: sugi, hinoki, momi fir and giant sequoia. They are registered as
+/// Tree species the game doesn't have: sugi, hinoki, momi fir, giant sequoia and two mangroves. They are registered as
 /// generators next to the game's own (so <c>/wgen tree sugi</c> works) and added to the list worldgen
 /// picks from. They are built from the wood and leaves of the closest tree in the game, so the mod stays
 /// server-side: players need no download, and there are no new blocks to lose if the mod is removed.
@@ -18,7 +18,8 @@ public static class NewTrees
 {
     /// <param name="Code">Generator code, in the game's domain because /wgen tree only looks there.</param>
     /// <param name="Source">The game's generator that lends its blocks and forest floor.</param>
-    public sealed record Species(string Code, string Source, ConiferForm Form, TreeVariant Climate);
+    /// <param name="CoastOnly">Not in the game's worldgen list: only <see cref="MangroveCoast"/> plants it, at sizes from Climate.</param>
+    public sealed record Species(string Code, string Source, TreeForm Form, TreeVariant Climate, bool CoastOnly = false);
 
     // Climate is in the game's units, as in treengenproperties.json: yearly mean temperature in degrees C,
     // rain, fertility and forest 0-255, height as a share of the world height (sea level is about 0.43).
@@ -63,17 +64,35 @@ public static class NewTrees
             RingSpacing = 2.2f, BranchesPerRadius = 1.3f, Rise = 0.15f, Droop = 0.25f, Spray = 0.4f, Fill = 0.6f,
             OldFromHeight = 55,
         }, Where(6, 0.65f, 1.2f, temp: (5, 13), rain: (110, 170), fert: (50, 255), forest: (120, 255), height: (0.49f, 0.72f))),
+
+        // Rhizophora mangle. 10-15 m on open coasts, 20-25 m along sheltered water, slender trunk on arching prop
+        // roots, narrow irregular crown. MangroveCoast plants it in the sea; this climate is for the edges of
+        // tropical fresh water at sea level, where the game has no tree of its own.
+        new(MangroveCoast.Red, "game:purpleheart", new MangroveForm
+        {
+            TypicalHeight = 14, MaxHeight = 25, PropRoots = true, CrownBase = 0.45f, LimbBase = 0.42f, CrownRadius = 0.25f,
+        }, Where(60, 0.55f, 1.45f, temp: (23, 40), rain: (110, 255), fert: (0, 255), forest: (40, 255), height: (0.42f, 0.44f), EnumTreeHabitat.Water)),
+
+        // Avicennia germinans. 10-15 m, short trunk that soon splits into a broad, rounded crown. Low ground behind
+        // the red mangroves, so only MangroveCoast plants it.
+        new(MangroveCoast.Black, "game:ebony", new MangroveForm
+        {
+            TypicalHeight = 11, MaxHeight = 16, CrownBase = 0.36f, LimbBase = 0.24f, CrownRadius = 0.42f,
+        }, Where(0, 0.5f, 1.4f, temp: (19, 40), rain: (0, 255), fert: (0, 255), forest: (0, 255), height: (0.4f, 0.46f)), CoastOnly: true),
     };
 
     private static TreeVariant Where(float weight, float minSize, float maxSize, (int min, int max) temp, (int min, int max) rain,
-        (int min, int max) fert, (int min, int max) forest, (float min, float max) height) => new()
+        (int min, int max) fert, (int min, int max) forest, (float min, float max) height,
+        EnumTreeHabitat habitat = EnumTreeHabitat.Land) => new()
     {
-        Weight = weight, MinSize = minSize, MaxSize = maxSize, SuitabilitySizeBonus = 0,
+        Habitat = habitat, Weight = weight, MinSize = minSize, MaxSize = maxSize, SuitabilitySizeBonus = 0,
         MinTemp = temp.min, MaxTemp = temp.max, MinRain = rain.min, MaxRain = rain.max, MinFert = fert.min, MaxFert = fert.max,
         MinForest = forest.min, MaxForest = forest.max, MinHeight = height.min, MaxHeight = height.max,
     };
 
-    public static bool Contains(string key) => Array.Exists(All, s => s.Code == key);
+    public static bool Contains(string key) => Find(key) != null;
+
+    public static Species Find(string key) => Array.Find(All, s => s.Code == key);
 
     /// <summary>
     /// The variants to append to the game's worldgen tree list. <paramref name="abundance"/> is how common a
@@ -86,11 +105,11 @@ public static class NewTrees
         foreach (var s in All)
         {
             float k = abundance(s.Code);
-            if (!(k > 0)) continue;
+            if (s.CoastOnly || !(k > 0)) continue;
             var c = s.Climate;
             var t = new TreeVariant
             {
-                Generator = new AssetLocation(s.Code), Weight = c.Weight * Math.Min(k, 100f), Habitat = EnumTreeHabitat.Land,
+                Generator = new AssetLocation(s.Code), Weight = c.Weight * Math.Min(k, 100f), Habitat = c.Habitat,
                 MinSize = c.MinSize, MaxSize = c.MaxSize, SuitabilitySizeBonus = c.SuitabilitySizeBonus,
                 MinTemp = c.MinTemp, MaxTemp = c.MaxTemp, MinRain = c.MinRain, MaxRain = c.MaxRain, MinFert = c.MinFert, MaxFert = c.MaxFert,
                 MinForest = c.MinForest, MaxForest = c.MaxForest, MinHeight = c.MinHeight, MaxHeight = c.MaxHeight,

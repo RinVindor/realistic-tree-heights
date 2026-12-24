@@ -88,6 +88,8 @@ public class TreeHeightConfig
         ["game:hinoki"] = 1f,
         ["game:momifir"] = 1f,
         ["game:giantsequoia"] = 1f,
+        ["game:redmangrove"] = 1f,
+        ["game:blackmangrove"] = 1f,
     };
 
     /// <summary>

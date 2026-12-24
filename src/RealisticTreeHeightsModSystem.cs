@@ -75,6 +75,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
                 postfix: new HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
         }
 
+        // Mangroves in the sea: the game's tree pass doesn't plant on sand.
+        if (Abundance(MangroveCoast.Red) > 0 || Abundance(MangroveCoast.Black) > 0) new MangroveCoast(api, Abundance);
+
         // Catch generators that other mods register on their own, after vanilla loading.
         api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, AfterLoadTreeGenerators);
     }
@@ -284,12 +287,12 @@ public class RealisticTreeHeightsModSystem : ModSystem
             sapi.World.TreeGenerators.TryGetValue(new AssetLocation(s.Source), out var source);
             if (sapi.World.TreeGenerators.TryGetValue(key, out var existing))
             {
-                if (existing is not ConiferGenerator mine) continue; // another mod already has a tree by this name
+                if (existing is not AddedTreeGenerator mine) continue; // another mod already has a tree by this name
                 if (ReferenceEquals(mine.Source, source)) continue;
             }
             float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, s.Code);
             float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, s.Code) : 1f;
-            var own = source is TreeGen ? ConiferGenerator.TryCreate(s.Form, source, configField.GetValue(source) as TreeGenConfig, scale, crown) : null;
+            var own = source is TreeGen ? s.Form.Create(source, configField.GetValue(source) as TreeGenConfig, scale, crown) : null;
             if (own == null)
             {
                 log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, which it takes its wood from.", s.Code, s.Source);
@@ -307,7 +310,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
         {
             if (sapi == null || ___treeGenProps?.TreeGens == null) return;
             var added = NewTrees.Variants(Abundance);
-            added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not ConiferGenerator);
+            added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not AddedTreeGenerator);
             var all = new List<TreeVariant>(___treeGenProps.TreeGens);
             all.AddRange(added);
             ___treeGenProps.TreeGens = all.ToArray();

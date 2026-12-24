@@ -28,6 +28,7 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/OwnTreeGenerator.cs` | Base class for the mod's own generators (placing, forest floor) |
 | `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The willow and English oak generators |
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
+| `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
 | `src/Spacing.cs` | `CrownSpacing`: skips worldgen trees too close to an earlier one |
 | `tools/` | Python simulator and calibrators; `EngineCheck/` runs the game's real `TreeGen` code |
 | `tools/calibration.md` | Latest measured heights and widths |
