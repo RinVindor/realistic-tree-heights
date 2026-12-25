@@ -36,7 +36,7 @@ Run this once per new session or machine, until `dotnet build` works. Skip it if
      such as `~/vs-1.22.7/`, keeping the layout above. `environment.md` says which folders are already
      granted. The install root (where the DLLs are) may need a one-time folder request: ask for it read
      only and for the exact version folder. Don't commit the DLLs.
-   - Do this for 1.22.7 first. Add 1.23.0-pre4 only when the task touches version differences.
+   - Do this for 1.22.7 first. Add 1.23.0-pre5 only when the task touches version differences.
 5. **Build once:** `dotnet build -c Release -p:VintageStoryPath=$HOME/vs-1.22.7`
    (or `export VINTAGE_STORY=...` once and leave the flag off).
 6. **Run EngineCheck once** to be sure the game code runs here:

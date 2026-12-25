@@ -14,7 +14,7 @@ to real height (1 block = 1 m) and, with its options on (the defaults):
 - `SlimBranches`: limbs are slim branch blocks that players can stand on;
 - `CrownSpacing`: worldgen trees spaced by crown size, toward real forest density.
 
-Targets Vintage Story 1.22.7 and 1.23.0-pre4. Player-facing docs, with every config option and the
+Targets Vintage Story 1.22.7 and 1.23.0-pre5. Player-facing docs, with every config option and the
 measured tables, are in [`README.md`](README.md). The version is in `modinfo.json`.
 
 ## Where things live
@@ -67,7 +67,7 @@ Report findings as an issue or a PR comment rather than pushing to `main`.
 ## Rules that always apply
 
 - Never hand-edit `src/Defaults.cs`; regenerate it with `tools/gen_defaults.py`.
-- Never use the old 1.23.0-pre3 install. Check against 1.22.7 and 1.23.0-pre4.
+- Never use the old 1.23.0-pre3 install. Check against 1.22.7 and 1.23.0-pre5.
 - Never commit game DLLs or game assets.
 - When you change a default in `Generators`, `CrownFactors` or `TrunkDiameters`, add the old value to
   `SupersededDefaults` and raise `CurrentConfigVersion`.

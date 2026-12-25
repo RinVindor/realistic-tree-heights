@@ -3,7 +3,7 @@
 Everything is drawn here from scratch, in the layout the game's block shapes expect; nothing is copied from the
 game's textures. Only the names need a game install, to know which name keys a wood has:
 
-    python tools/gen_wood.py --vs PATH_1.22.7 --vs PATH_1.23.0-pre4      (names, textures and shapes)
+    python tools/gen_wood.py --vs PATH_1.22.7 --vs PATH_1.23.0-pre5      (names, textures and shapes)
     python tools/gen_wood.py                                             (textures and shapes only)
 
 Needs numpy and Pillow.

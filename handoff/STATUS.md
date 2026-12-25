@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-24. Update this file at the end of every session.
+Updated 2026-12-25. Update this file at the end of every session.
 
 ## Versions
 
@@ -13,6 +13,7 @@ Updated 2026-12-24. Update this file at the end of every session.
 | 0.2.3 | 2026-12-15 | Existing configs pick up changed defaults (`SupersededDefaults`); 0.2.2 in game still used the old willow factors from the saved config |
 | 0.4.2 | 2026-12-17 | Spacing loosened after the user found 0.4.1 too sparse and even: random tolerance per tree, spaced by the smaller crown, default 0.55 (~340 trees/ha, ~80 big, as in European old growth) |
 | 0.4.1 | 2026-12-17 | `CrownSpacing` (default 0.8): worldgen trees spaced by crown size (`src/Spacing.cs`). Dense forest goes from about 680 to 115 trees per ha. User noticed real-size crowns merging |
+| 0.10.1 | 2026-12-25 | For 1.23.0-pre5: names for the mangrove pans and windmill sails, and slim branches drop seeds as often as the game's branchy leaves (they gave 5% for every species). No code change |
 | 0.10.0 | 2026-12-24 | `SlimBranches` for every species with limbs, the added species and other mods' trees too (`src/SlimTreeGenerator.cs`). Heights and crowns unchanged |
 | 0.9.0 | 2026-12-24 | `SlimBranches` (on by default): the English oak has slim branch blocks to stand on and jump between, and a full-width trunk for two thirds of its height (`src/TreeBranch.cs`, `src/SlimLimbs.cs`). The user picked this shape from a 3D concept, for branch jumping in their Shinobi Arts mod |
 | 0.8.0 | 2026-12-24 | The mangroves have their own wood, leaves, seeds and saplings (`src/MangroveWood.cs`, `tools/gen_wood.py`), and their logs make tannin. Players now need the mod too. Built on 0.7.0 |
@@ -23,11 +24,13 @@ Updated 2026-12-24. Update this file at the end of every session.
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
 
-Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.8.0; 0.9.0 and 0.10.0 are in one pull request.
+Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.10.0 or later.
 
 ## Verified
 
 - EngineCheck numbers in `tools/calibration.md` (300 trees per generator), on 1.22.7 and 1.23.0-pre4.
+- 1.23.0-pre5 (2026-12-25): the game's tree code is identical to pre4. EngineCheck passes, and a pre5 server grew every species and
+  generated 441 chunk columns with no errors that a server without the mod doesn't have.
 
 ## Open
 
