@@ -12,7 +12,7 @@ one block, and crowns that are too narrow for their species spread wider.
 It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir**, **giant sequoia**, and
 **red** and **black mangroves** along warm coasts, with their own wood (below).
 
-Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Since 0.8.0
+Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre5). Since 0.8.0
 the server and every player need it, because it has blocks of its own (the mangroves' wood, the oak's branches).
 
 ## How it works
@@ -229,7 +229,7 @@ With `SlimBranches` on (the default), the limbs of every tree are slim wood, lik
 at the trunk, down to 4/16 at the twigs, and set at an angle where the limb is. You can stand on them, walk along them and jump
 between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a willow keeps a
 solid layer on top). Heights, crowns and the places of the limbs stay the same. Thick branches drop firewood; thin ones drop
-sticks and sometimes a seed.
+sticks and sometimes a seed, as often as the game's branchy leaves do for that species.
 
 - Trunks stay full logs. Where a tree splits into several spreading trunks (acacias, viney kapoks), those become heavy branches.
 - How many places there are to land differs a lot: a handful in a birch or pine, 10 to 35 in maples, larches, firs, ebony and

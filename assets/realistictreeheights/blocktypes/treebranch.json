@@ -246,9 +246,43 @@
 			{
 				"type": "item",
 				"code": "game:treeseed-{wood}",
-				"quantity": {
-					"avg": 0.05,
-					"var": 0
+				"quantityByType": {
+					"*-pine-*": {
+						"avg": 0.12,
+						"var": 0
+					},
+					"*-acacia-*": {
+						"avg": 0.12,
+						"var": 0
+					},
+					"*-larch-*": {
+						"avg": 0.025,
+						"var": 0
+					},
+					"*-crimsonkingmaple-*": {
+						"avg": 0.0325,
+						"var": 0
+					},
+					"*-redwood-*": {
+						"avg": 0.004,
+						"var": 0
+					},
+					"*-ebony-*": {
+						"avg": 0.01,
+						"var": 0
+					},
+					"*-purpleheart-*": {
+						"avg": 0.01,
+						"var": 0
+					},
+					"*-willow-*": {
+						"avg": 0.004,
+						"var": 0
+					},
+					"*": {
+						"avg": 0.05,
+						"var": 0
+					}
 				}
 			},
 			{
