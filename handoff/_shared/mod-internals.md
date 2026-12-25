@@ -89,6 +89,8 @@ is the why behind the code.
     `leavesbranchy` has a full solid cube, plain leaves none; the slim oak uses only plain ones.
   - The blocks exist for every wood in the game's list (`loadFromProperties`), mangroves and other mods' woods included. Names:
     `WOODS` in `tools/gen_branches.py`. No branch may have a spread index above 3, the lowest of the grown logs, or the axe stops at the trunk.
+  - Seeds: `SEEDS` in `tools/gen_branches.py` copies the game's chances for branchy leaves, which these blocks replace. Compare it with
+    `blocktypes/plant/leaves/branchy.json` on a new game version.
   - The mod's own generators call `SlimLimbs` themselves. Every other tree is wrapped in `SlimTreeGenerator`, a copy of
     `TreeGen.growBranch` (same steps, same random numbers) that keeps each limb's path. Compare it with the game's code on a new game
     version. `AddSlimBranches` runs last, because the added species need the game's own `TreeGen` (`SlimTreeGenerator.Unwrap`).
@@ -188,7 +190,8 @@ runs the real game code and is the source of truth when the two disagree.
 - Entries go **before** ebony's, because in `...ByType` maps the first match wins.
 - The blocks are in the `game` domain (`game:log-grown-redmangrove-ud`), as those files are. Textures must exist at the
   paths ebony or purpleheart has in the client install (`assets/survival/textures`); check that on a new game version. The server install has no textures.
-- `tools/gen_wood.py` draws the textures from scratch (never copy the game's art) and takes the name keys from both versions' `en.json`.
+- `tools/gen_wood.py` draws the textures from scratch (never copy the game's art) and takes the name keys from both versions' `en.json`; run it again on a new game version,
+  or new items made of mangrove wood show a raw key as their name.
 - `NewTrees.Species.Wood` names the wood; `WithOwnWood` falls back to the source tree's blocks with a warning if the blocks are missing.
 - Tannin: `assets/realistictreeheights/recipes/barrel/mangrovetannin.json`, a copy of the oak recipes' amounts.
 - To give a conifer its own wood: add it to `Woods` and `gen_wood.py` (needle leaves need their own drawing and `treeType`), and set `Wood`.

@@ -56,6 +56,12 @@ def directions():
     return d
 
 
+# Chance of a seed per thin branch: the same as the game's branchy leaves (blocktypes/plant/leaves/branchy.json in 1.23.0-pre5),
+# which the slim branches replace. Mangroves and other mods' woods get the game's general value.
+SEEDS = {"*-pine-*": 0.12, "*-acacia-*": 0.12, "*-larch-*": 0.025, "*-crimsonkingmaple-*": 0.0325, "*-redwood-*": 0.004,
+         "*-ebony-*": 0.01, "*-purpleheart-*": 0.01, "*-willow-*": 0.004, "*": 0.05}
+
+
 def block():
     dirs = directions()
     thick = {f"*-{s}-*": True for s in SIZES if s >= 8}
@@ -94,7 +100,7 @@ def block():
             "*-12-*": [{"type": "item", "code": "game:firewood", "quantity": {"avg": 2, "var": 0}}],
             "*-10-*": [{"type": "item", "code": "game:firewood", "quantity": {"avg": 2, "var": 0}}],
             "*-8-*": [{"type": "item", "code": "game:firewood", "quantity": {"avg": 1, "var": 0}}],
-            "*": [{"type": "item", "code": "game:treeseed-{wood}", "quantity": {"avg": 0.05, "var": 0}},
+            "*": [{"type": "item", "code": "game:treeseed-{wood}", "quantityByType": {k: {"avg": v, "var": 0} for k, v in SEEDS.items()}},
                   {"type": "item", "code": "game:stick", "quantity": {"avg": 1, "var": 0}}],
         },
         "sounds": {"place": "game:block/planks", "walk": "game:walk/wood", "hit": "game:block/planks", "break": "game:block/planks",

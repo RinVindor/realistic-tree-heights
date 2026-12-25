@@ -2,8 +2,10 @@
 
 ## Game versions
 
-- Build and check against **Vintage Story 1.22.7** and **1.23.0-pre4**. Both run on .NET 10, so the mod
+- Build and check against **Vintage Story 1.22.7** and **1.23.0-pre5**. Both run on .NET 10, so the mod
   targets `net10.0`. `modinfo.json` requires game 1.22.0 or later.
+- Dedicated servers (game code and data, no textures) can be downloaded where the network allows `cdn.vintagestory.at`:
+  `gamefiles/stable/vs_server_linux-x64_1.22.7.tar.gz`, `gamefiles/pre/vs_server_linux-x64_1.23.0-pre.5.tar.gz`. They are enough to build and run EngineCheck.
 - **Don't use 1.23.0-pre3** any more. Its install folder may still be on the PC and shared; ignore it.
 
 ## The user's Windows PC
