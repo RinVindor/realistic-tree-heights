@@ -74,10 +74,12 @@ Console.WriteLine();
 
 // The mod's own generators (replace the game's when RealisticShapes is on). Willow is 1.23 only.
 var ownRows = new List<string>();
-foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenConfig, OwnTreeGenerator>)[]
+var branchBlocks = BranchCheck.Blocks(tools, "oak");
+foreach (var (name, label, create) in new (string, string, System.Func<ITreeGenerator, TreeGenConfig, OwnTreeGenerator>)[]
 {
-    ("willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
-    ("englishoak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+    ("willow", "mod generator", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+    ("englishoak", "mod generator, SlimBranches off", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+    ("englishoak", "mod generator", (g, c) => OakGenerator.TryCreate(g, c, 1f, 1f, BranchCheck.Ids(branchBlocks))), // last: spacing uses this one's crown
 })
 {
     string file = Path.Combine(wg, "treegen", name + ".json");
@@ -98,7 +100,7 @@ foreach (var (name, create) in new (string, System.Func<ITreeGenerator, TreeGenC
     }
     hs.Sort(); cs.Sort(); bs.Sort(); ls.Sort();
     crownMedians[name] = cs[n / 2];
-    ownRows.Add($"| {name} (mod generator) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
+    ownRows.Add($"| {name} ({label}) | {hs[n / 2]} / {hs[n * 9 / 10]} / {hs[^1]} | {cs[n / 2]} / {cs[n * 9 / 10]} | {ls[n / 2]} ({ls[^1]}) | {bs[n / 2]} | {sw.Elapsed.TotalMilliseconds / n:0.0} |");
 }
 // The species the mod adds (NewTrees), at the sizes its own worldgen entries give.
 foreach (var sp in NewTrees.All)
@@ -139,6 +141,7 @@ var failures = new List<string>();
     foreach (var (name, wood, create) in new List<(string, string, System.Func<ITreeGenerator, TreeGenConfig, ITreeGenerator>)>
     {
         ("englishoak", "oak", null), ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
+        ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f, 1f, BranchCheck.Ids(branchBlocks))),
         ("willow", "willow", null), ("willow", "willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
     })
     {
@@ -147,10 +150,12 @@ var failures = new List<string>();
         var types = ChopCheck.Blocks(vs, wood);
         var c = Load(file);
         ChopCheck.Resolve(c, types);
+        if (wood == "oak") foreach (var kv in branchBlocks) types[kv.Key] = kv.Value;
         var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
         ITreeGenerator gen = new TreeGen(c, 0, ffs);
         if (create != null) gen = create(gen, c);
-        string label = name + (create != null ? " (mod generator)" : " (game, unscaled)");
+        bool slim = create != null && gen is OakGenerator { HasSlimBranches: true };
+        string label = name + (create == null ? " (game, unscaled)" : name != "englishoak" || slim ? " (mod generator)" : " (mod generator, SlimBranches off)");
         var r = ChopCheck.Run(gen, types, q => sizes.Draw(name, q), Math.Min(n, 200));
         Console.WriteLine($"| {label} | {r.Blocks} | {r.LeftMedian:0.0} / {r.LeftP90:0.0} | {100.0 * r.LogsLeftTrees / Math.Max(1, r.Trees - r.OverLimit):0}% | {100.0 * r.OverLimit / Math.Max(1, r.Trees):0}% ({r.OverLeftMedian:0}%) | {r.Effort:0} |");
         if (create != null && (r.LogsLeftTrees > 0 || r.LeftMedian > maxLeftMedian || r.LeftP90 > maxLeftP90))
@@ -207,6 +212,57 @@ foreach (var (name, crown) in crownMedians)
 {
     if (HarmonyLib.AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees") == null) failures.Add("WgenTreeSupplier.LoadTrees not found: the added species would never spawn");
     ClimateCheck.Run(vs, props, failures);
+}
+
+// The oak's slim branches: shapes, joints, standing on them, chopping one of two oaks.
+{
+    var types = ChopCheck.Blocks(vs, "oak");
+    var c = Load(Path.Combine(wg, "treegen", "englishoak.json"));
+    ChopCheck.Resolve(c, types);
+    foreach (var kv in branchBlocks) types[kv.Key] = kv.Value;
+    var ffs = (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+    BranchCheck.Run(vs, tools, OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f), types, q => sizes.Draw("englishoak", q), failures);
+}
+
+// Slim branches on every other species.
+{
+    var all = new List<BranchCheck.Species>();
+    ForestFloorSystem Floor() => (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+    foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").OrderBy(f => f))
+    {
+        string name = Path.GetFileNameWithoutExtension(file);
+        if (name == "englishoak") continue; // done above
+        var c = Load(file);
+        var log = c.treeBlocks.logBlockCode;
+        if (log.FirstCodePart() != "log" || !SlimTreeGenerator.HasLimbs(c)) continue;
+        string wood = log.Path.Split('-')[2];
+        var types = ChopCheck.Blocks(vs, wood, c.treeBlocks.leavesBlockCode.Path.Split('-')[2]);
+        ChopCheck.Resolve(c, types);
+        c.treeBlocks.otherLogBlockCode = null; // a resin log fells like a plain one, and isn't among these blocks
+        foreach (string step in new[] { "Scale", "ShapeBeforeWidths", "ApplyWidths", "ShapeAfterWidths" })
+            if (name != "willow") modType.GetMethod(step, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+        var branches = BranchCheck.Blocks(tools, wood);
+        foreach (var kv in branches) types[kv.Key] = kv.Value;
+        var ids = BranchCheck.Ids(branches);
+        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "willow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids);
+        if (name == "willow") before = WillowGenerator.TryCreate(before, c, 1f);
+        all.Add(new(name, slim, before, types, q => sizes.Draw(name, q), false));
+    }
+    foreach (var sp in NewTrees.All)
+    {
+        string wood = sp.Wood ?? (sp.Source == "game:fir" ? "pine" : "redwood");
+        var types = ChopCheck.Blocks(vs, wood);
+        var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
+        if (sp.OwnBlocks() is { } own) c.treeBlocks = own;
+        ChopCheck.Resolve(c, types);
+        c.treeBlocks.otherLogBlockId = 0;
+        var branches = BranchCheck.Blocks(tools, wood);
+        foreach (var kv in branches) types[kv.Key] = kv.Value;
+        var slim = NewTree(sp, c);
+        slim.UseSlimBranches(BranchCheck.Ids(branches));
+        all.Add(new(sp.Code.Substring(5), slim, NewTree(sp, c), types, q => NewTreeSize(sp, q), sp.Form is MangroveForm { PropRoots: true }));
+    }
+    BranchCheck.RunAll(all, Math.Min(n, 60), failures);
 }
 
 // Mangroves standing in water on a sloping bottom.

@@ -1,0 +1,281 @@
+{
+	"code": "treebranch",
+	"class": "RealisticTreeHeights.TreeBranch",
+	"behaviors": [
+		{
+			"name": "PushEventOnBlockBroken",
+			"properties": {
+				"eventName": "testForDecay"
+			}
+		}
+	],
+	"variantgroups": [
+		{
+			"code": "wood",
+			"loadFromProperties": "game:block/wood"
+		},
+		{
+			"code": "size",
+			"states": [
+				"12",
+				"10",
+				"8",
+				"6",
+				"4"
+			]
+		},
+		{
+			"code": "parent",
+			"states": [
+				"u",
+				"d",
+				"e",
+				"ue",
+				"de",
+				"n",
+				"un",
+				"dn",
+				"w",
+				"uw",
+				"dw",
+				"s",
+				"us",
+				"ds",
+				"ne",
+				"une",
+				"dne",
+				"nw",
+				"unw",
+				"dnw",
+				"sw",
+				"usw",
+				"dsw",
+				"se",
+				"use",
+				"dse"
+			]
+		}
+	],
+	"attributes": {
+		"handbook": {
+			"exclude": true
+		},
+		"asphyxiating": false,
+		"treeFellingGroupCode": "{wood}",
+		"treeFellingGroupSpreadIndexByType": {
+			"*-12-*": 3,
+			"*-10-*": 3,
+			"*-8-*": 3,
+			"*-6-*": 2,
+			"*": 1
+		},
+		"preventsDecay": true
+	},
+	"shapeByType": {
+		"*-u": {
+			"base": "realistictreeheights:block/treebranch/up-{size}"
+		},
+		"*-d": {
+			"base": "realistictreeheights:block/treebranch/down-{size}"
+		},
+		"*-e": {
+			"base": "realistictreeheights:block/treebranch/flat-{size}"
+		},
+		"*-ue": {
+			"base": "realistictreeheights:block/treebranch/rise-{size}"
+		},
+		"*-de": {
+			"base": "realistictreeheights:block/treebranch/fall-{size}"
+		},
+		"*-n": {
+			"base": "realistictreeheights:block/treebranch/flat-{size}",
+			"rotateY": 90
+		},
+		"*-un": {
+			"base": "realistictreeheights:block/treebranch/rise-{size}",
+			"rotateY": 90
+		},
+		"*-dn": {
+			"base": "realistictreeheights:block/treebranch/fall-{size}",
+			"rotateY": 90
+		},
+		"*-w": {
+			"base": "realistictreeheights:block/treebranch/flat-{size}",
+			"rotateY": 180
+		},
+		"*-uw": {
+			"base": "realistictreeheights:block/treebranch/rise-{size}",
+			"rotateY": 180
+		},
+		"*-dw": {
+			"base": "realistictreeheights:block/treebranch/fall-{size}",
+			"rotateY": 180
+		},
+		"*-s": {
+			"base": "realistictreeheights:block/treebranch/flat-{size}",
+			"rotateY": 270
+		},
+		"*-us": {
+			"base": "realistictreeheights:block/treebranch/rise-{size}",
+			"rotateY": 270
+		},
+		"*-ds": {
+			"base": "realistictreeheights:block/treebranch/fall-{size}",
+			"rotateY": 270
+		},
+		"*-ne": {
+			"base": "realistictreeheights:block/treebranch/flatdiagonal-{size}"
+		},
+		"*-une": {
+			"base": "realistictreeheights:block/treebranch/risediagonal-{size}"
+		},
+		"*-dne": {
+			"base": "realistictreeheights:block/treebranch/falldiagonal-{size}"
+		},
+		"*-nw": {
+			"base": "realistictreeheights:block/treebranch/flatdiagonal-{size}",
+			"rotateY": 90
+		},
+		"*-unw": {
+			"base": "realistictreeheights:block/treebranch/risediagonal-{size}",
+			"rotateY": 90
+		},
+		"*-dnw": {
+			"base": "realistictreeheights:block/treebranch/falldiagonal-{size}",
+			"rotateY": 90
+		},
+		"*-sw": {
+			"base": "realistictreeheights:block/treebranch/flatdiagonal-{size}",
+			"rotateY": 180
+		},
+		"*-usw": {
+			"base": "realistictreeheights:block/treebranch/risediagonal-{size}",
+			"rotateY": 180
+		},
+		"*-dsw": {
+			"base": "realistictreeheights:block/treebranch/falldiagonal-{size}",
+			"rotateY": 180
+		},
+		"*-se": {
+			"base": "realistictreeheights:block/treebranch/flatdiagonal-{size}",
+			"rotateY": 270
+		},
+		"*-use": {
+			"base": "realistictreeheights:block/treebranch/risediagonal-{size}",
+			"rotateY": 270
+		},
+		"*-dse": {
+			"base": "realistictreeheights:block/treebranch/falldiagonal-{size}",
+			"rotateY": 270
+		}
+	},
+	"textures": {
+		"bark": {
+			"base": "game:block/wood/bark/{wood}"
+		},
+		"end": {
+			"base": "game:block/wood/treetrunk/{wood}"
+		}
+	},
+	"drawtype": "JSON",
+	"renderpass": "Opaque",
+	"faceCullMode": "NeverCull",
+	"blockmaterialByType": {
+		"*-12-*": "Wood",
+		"*-10-*": "Wood",
+		"*-8-*": "Wood",
+		"*": "Leaves"
+	},
+	"sideopaque": {
+		"all": false
+	},
+	"sidesolid": {
+		"all": false
+	},
+	"sideao": {
+		"all": false
+	},
+	"emitsideao": {
+		"all": false
+	},
+	"replaceableByType": {
+		"*-12-*": 500,
+		"*-10-*": 500,
+		"*-8-*": 500,
+		"*": 700
+	},
+	"resistanceByType": {
+		"*-12-*": 3,
+		"*-10-*": 3,
+		"*-8-*": 2,
+		"*": 1
+	},
+	"lightAbsorption": 0,
+	"dropsByType": {
+		"*-12-*": [
+			{
+				"type": "item",
+				"code": "game:firewood",
+				"quantity": {
+					"avg": 2,
+					"var": 0
+				}
+			}
+		],
+		"*-10-*": [
+			{
+				"type": "item",
+				"code": "game:firewood",
+				"quantity": {
+					"avg": 2,
+					"var": 0
+				}
+			}
+		],
+		"*-8-*": [
+			{
+				"type": "item",
+				"code": "game:firewood",
+				"quantity": {
+					"avg": 1,
+					"var": 0
+				}
+			}
+		],
+		"*": [
+			{
+				"type": "item",
+				"code": "game:treeseed-{wood}",
+				"quantity": {
+					"avg": 0.05,
+					"var": 0
+				}
+			},
+			{
+				"type": "item",
+				"code": "game:stick",
+				"quantity": {
+					"avg": 1,
+					"var": 0
+				}
+			}
+		]
+	},
+	"sounds": {
+		"place": "game:block/planks",
+		"walk": "game:walk/wood",
+		"hit": "game:block/planks",
+		"break": "game:block/planks",
+		"byTool": {
+			"Axe": {
+				"hit": "game:block/chop",
+				"break": "game:block/planks"
+			}
+		}
+	},
+	"combustibleProps": {
+		"burnTemperature": 700,
+		"burnDuration": 20
+	},
+	"materialDensity": 600
+}

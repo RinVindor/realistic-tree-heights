@@ -141,6 +141,8 @@ public class RealisticTreeHeightsModSystem : ModSystem
         }
         if (config.RealisticShapes) count += ReplaceGenerators();
         AddNewTrees();
+        int slim = AddSlimBranches();
+        if (slim > 0) log.Notification("[RealisticTreeHeights] {0} of the game's and other mods' trees grow slim branches.", slim);
         if (count > 0) log.Notification("[RealisticTreeHeights] Changed {0} tree generators.", count);
     }
 
@@ -243,9 +245,40 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// </summary>
     private static readonly (string key, System.Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
     {
-        ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w), WillowGenerator.TypicalHeight),
-        ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w), OakGenerator.TypicalHeight),
+        ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w, SlimBranches(c)), WillowGenerator.TypicalHeight),
+        ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w, SlimBranches(c)), OakGenerator.TypicalHeight),
     };
+
+    /// <summary>The slim branch blocks of a tree's wood, or null if they are turned off or the wood has none.</summary>
+    private static int[] SlimBranches(TreeGenConfig cfg)
+    {
+        var code = cfg?.treeBlocks?.logBlockCode;
+        if (!config.SlimBranches || code == null || code.FirstCodePart() != "log") return null;
+        return BlockTreeBranch.Ids(c => sapi.World.GetBlock(c), code.Path.Split('-') is { Length: > 2 } parts ? parts[2] : ""); // log-grown-oak-ud
+    }
+
+    /// <summary>
+    /// Gives slim branches to every other tree the game's own generator grows, trees from other mods too as long as their
+    /// wood is in the game's list of woods. Runs after everything that needs the generators as the game made them.
+    /// </summary>
+    private static int AddSlimBranches()
+    {
+        if (!config.SlimBranches) return 0;
+        int count = 0;
+        foreach (var key in new List<AssetLocation>(sapi.World.TreeGenerators.Keys))
+        {
+            if (sapi.World.TreeGenerators[key] is not TreeGen gen || configField.GetValue(gen) is not TreeGenConfig cfg || !SlimTreeGenerator.HasLimbs(cfg)) continue;
+            var ids = SlimBranches(cfg);
+            if (ids == null)
+            {
+                if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: no branch blocks for its wood ({1}), keeps logs and leaves for limbs", key, cfg.treeBlocks.logBlockCode);
+                continue;
+            }
+            sapi.World.TreeGenerators[key] = SlimTreeGenerator.TryCreate(gen, cfg, ids);
+            count++;
+        }
+        return count;
+    }
 
     /// <summary>
     /// Swaps in the mod's own generators (<see cref="OwnGenerators"/>). Runs after scaling; a generator that
@@ -285,6 +318,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
         {
             var key = new AssetLocation(s.Code);
             sapi.World.TreeGenerators.TryGetValue(new AssetLocation(s.Source), out var source);
+            source = SlimTreeGenerator.Unwrap(source);
             if (sapi.World.TreeGenerators.TryGetValue(key, out var existing))
             {
                 if (existing is not AddedTreeGenerator mine) continue; // another mod already has a tree by this name
@@ -292,12 +326,14 @@ public class RealisticTreeHeightsModSystem : ModSystem
             }
             float scale = config.GlobalMultiplier * Ratio(config.Generators, Defaults.Factors, s.Code);
             float crown = config.RealisticWidths ? Ratio(config.CrownFactors, Defaults.CrownFactors, s.Code) : 1f;
-            var own = source is TreeGen ? s.Form.Create(source, WithOwnWood(s, configField.GetValue(source) as TreeGenConfig), scale, crown) : null;
+            var cfg = source is TreeGen ? WithOwnWood(s, configField.GetValue(source) as TreeGenConfig) : null;
+            var own = cfg == null ? null : s.Form.Create(source, cfg, scale, crown);
             if (own == null)
             {
                 log.Warning("[RealisticTreeHeights] {0}: not added, couldn't read {1}, the game's tree it is based on.", s.Code, s.Source);
                 continue;
             }
+            own.UseSlimBranches(SlimBranches(cfg));
             sapi.World.TreeGenerators[key] = own;
             if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: added (about {1:0} m typical)", s.Code, s.Form.TypicalHeight * scale);
         }

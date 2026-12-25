@@ -81,8 +81,15 @@ public class MangroveGenerator : AddedTreeGenerator
         double trunkTop = top - Math.Max(1.5, H * 0.18);
         for (double y = 0; y < trunkTop; y++) v.Line(Trunk(y), Trunk(Math.Min(trunkTop, y + 1)), Log);
 
+        SlimLimbs limbs = null;
+        if (HasSlimBranches)
+        {
+            limbs = new SlimLimbs(1f);
+            limbs.AddTrunk(v.Blocks.Keys);
+        }
         if (form.PropRoots) Roots();
         Crown();
+        limbs?.PutInto(v.Blocks, Slim);
         return v.Blocks;
 
         // Quarter arches: level where they leave the trunk, upright where they reach the ground. Low ones land
@@ -138,15 +145,20 @@ public class MangroveGenerator : AddedTreeGenerator
                 var axis = Trunk(y);
                 var b = new Vec3d(axis.X + Math.Cos(az) * d, y, axis.Z + Math.Sin(az) * d);
                 var mid = new Vec3d(a.X + (b.X - a.X) * 0.55, a.Y + (b.Y - a.Y) * 0.45, a.Z + (b.Z - a.Z) * 0.55);
-                v.Line(a, mid, d > 2.2 ? Log : Branchy);
-                v.Line(mid, b, Branchy);
+                if (limbs != null) limbs.Add(new List<Vec3d> { a, mid, b });
+                else
+                {
+                    v.Line(a, mid, d > 2.2 ? Log : Branchy);
+                    v.Line(mid, b, Branchy);
+                }
                 double rc = GameMath.Clamp(R * 0.48, 1.5, 3) * U(0.85f, 1.15f);
                 Clump(b, rc);
                 if (d > 2.5) Clump(new Vec3d(mid.X, mid.Y + 0.8, mid.Z), rc * 0.8);
             }
             var tip = Trunk(trunkTop);
             var end = new Vec3d(tip.X, top - 1.2, tip.Z);
-            v.Line(tip, end, Branchy);
+            if (limbs != null) limbs.Add(new List<Vec3d> { tip, end });
+            else v.Line(tip, end, Branchy);
             Clump(end, GameMath.Clamp(R * 0.45, 1.3, 2.4));
         }
 

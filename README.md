@@ -13,7 +13,7 @@ It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir
 **red** and **black mangroves** along warm coasts, with their own wood (below).
 
 Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre4). Since 0.8.0
-the server and every player need it, because the mangroves have their own blocks.
+the server and every player need it, because it has blocks of its own (the mangroves' wood, the oak's branches).
 
 ## How it works
 
@@ -53,6 +53,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
 | `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow and the English oak. `false` keeps vanilla shapes. |
+| `SlimBranches` | `true` | Give trees real, slim branches that players can stand on (below). `false` grows limbs of logs and solid leaf blocks, as the game does. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 | `AddedTrees` | all `1.0` | How common each species the mod adds is, compared with the default. `2.0` is twice as likely, `0` never grows in new terrain. |
@@ -193,9 +194,22 @@ under it is made as for other trees. If the game's willow can't be read (another
 mod falls back to reshaping the game's own generator.
 
 **English oak** (`englishoak`). The game's tree generator gives the oak a tall trunk with short, straight
-side branches, so a scaled-up oak was a narrow column. A real open-grown English oak has a short trunk
-that splits low into a few heavy, twisting limbs under a broad, lumpy crown about as wide as the tree is
-tall. With `RealisticShapes` the mod grows oaks with its own generator (`src/OakGenerator.cs`):
+side branches, so a scaled-up oak was a narrow column. With `RealisticShapes` the mod grows oaks with its own
+generator (`src/OakGenerator.cs`), with a broad, lumpy crown about as wide as the tree is tall.
+
+With `SlimBranches` on (the default):
+
+- the trunk keeps its full width (2x2 from 20 m) for about two thirds of the height;
+- three to five main limbs leave it one above the other and fork into smaller ones, plus one or two low limbs that
+  reach out almost level;
+- every limb is slim wood, like a fruit tree's branches: 12/16 of a block at the trunk, down to 4/16 at the twigs,
+  set at an angle where the limb is. You can stand on them, walk along them and jump between them;
+- there are no solid leaf blocks in the crown, so you can move through it. A typical oak has about 50 branch blocks
+  thick enough (6/16) and clear enough to land on;
+- thick branches drop firewood; thin ones drop sticks and sometimes an acorn.
+
+With `SlimBranches` off, the oak has the form of one in an open field: a short trunk that splits low into a few heavy,
+twisting limbs, made of logs and branchy leaves:
 
 - a short, slightly bent trunk, a fifth to a quarter of the height, 2x2 from 20 m, with a flared foot from 28 m;
 - three to five main limbs from the top of the trunk that rise at 30-60 degrees and wander as they go,
@@ -204,10 +218,24 @@ tall. With `RealisticShapes` the mod grows oaks with its own generator (`src/Oak
 - a crown of leaf clumps over a broad, flattened dome that reaches further on some sides than others,
   each clump joined to the nearest limb by branchy leaves. The underside stays open, so the limbs show.
 
-Typical oak: 22 m tall with a 21 m crown (real: 20-30 m, open-grown crown 20-25 m), about 900 blocks
+Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-grown crown 20-25 m), about 900 blocks
 (fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
 `Generators` and `CrownFactors` entries in the same way as the willow. The old English oak
 (`oldenglishoak`) keeps the game's generator.
+
+## Slim branches
+
+With `SlimBranches` on (the default), the limbs of every tree are slim wood, like a fruit tree's branches: up to 12/16 of a block
+at the trunk, down to 4/16 at the twigs, and set at an angle where the limb is. You can stand on them, walk along them and jump
+between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a willow keeps a
+solid layer on top). Heights, crowns and the places of the limbs stay the same. Thick branches drop firewood; thin ones drop
+sticks and sometimes a seed.
+
+- Trunks stay full logs. Where a tree splits into several spreading trunks (acacias, viney kapoks), those become heavy branches.
+- How many places there are to land differs a lot: a handful in a birch or pine, 10 to 35 in maples, larches, firs, ebony and
+  walnut, 50 in an English oak, more than 100 in the biggest kapoks and the giant sequoia (typical trees, in branches 6/16 or thicker).
+- Shrubs and the cypress, which has no limbs, are as in the game. The mangroves' prop roots stay logs.
+- Trees from other mods get slim branches too if their wood is in the game's list of woods.
 
 ## Added species
 

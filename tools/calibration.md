@@ -103,7 +103,8 @@ about 10% taller in 1.23.
 | Generator | Height | Crown | Trunk at the base | Blocks per tree | ms per tree |
 | --- | --- | --- | --- | --- | --- |
 | willow (mod generator) | 14 / 18 / 19 | 15 / 20 | 1 (4) | 498 | 0.9 |
-| englishoak (mod generator) | 22 / 30 / 35 | 21 / 30 | 4 (11) | 935 | 1.1 |
+| englishoak (mod generator) | 22 / 31 / 34 | 22 / 30 | 4 (11) | 900 | 1.2 |
+| englishoak (mod generator, SlimBranches off) | 22 / 30 / 35 | 21 / 30 | 4 (11) | 935 | 1.5 |
 | sugi (added species) | 34 / 47 / 51 | 8 / 12 | 1 (4) | 386 | 0.3 |
 | hinoki (added species) | 24 / 33 / 36 | 7 / 9 | 1 (1) | 200 | 0.1 |
 | momifir (added species) | 33 / 46 / 50 | 10 / 15 | 1 (4) | 443 | 0.3 |
@@ -119,7 +120,8 @@ and willows of 20 / 26 / 28.
 | Generator | Blocks per tree | Left median / p90 | Trees with logs left above the stump | Trees over the axe's limit (left median) | Chopping time (x one log) |
 | --- | --- | --- | --- | --- | --- |
 | englishoak (game, unscaled) | 380 | 0.1 / 1.0 | 0% | 0% (0%) | 21 |
-| englishoak (mod generator) | 1073 | 0.3 / 0.8 | 0% | 19% (24%) | 35 |
+| englishoak (mod generator) | 972 | 0.4 / 0.8 | 0% | 17% (25%) | 33 |
+| englishoak (mod generator, SlimBranches off) | 1073 | 0.3 / 0.8 | 0% | 19% (24%) | 35 |
 | willow (game, unscaled) | 143 | 18.6 / 35.0 | 13% | 0% (0%) | 12 |
 | willow (mod generator) | 514 | 4.3 / 7.8 | 0% | 0% (0%) | 23 |
 | sugi (added species) | 434 | 0.4 / 1.1 | 0% | 0% (0%) | 21 |
@@ -128,6 +130,61 @@ and willows of 20 / 26 / 28.
 | giantsequoia (added species) | 1751 | 3.2 / 4.7 | 0% | 30% (31%) | 47 |
 | redmangrove (added species) | 160 | 0.0 / 0.0 | 0% | 0% (0%) | 15 |
 | blackmangrove (added species) | 221 | 0.1 / 1.6 | 0% | 0% (0%) | 17 |
+
+### Slim branches, every species (0.10.0)
+
+60 trees each on 1.23.0-pre4, as grown without slim branches -> with them. Landable: 6/16 or thicker, not upright, room to stand. Reach:
+median distance of those from the trunk. Joints in the way: places where another branch blocks walking on. Times are from a parallel run;
+alone, the slowest worldgen tree (large kapok) goes from 6.5 to 11 ms and most stay under 1 ms.
+
+| Generator | Height | Crown | Blocks per tree | Solid leaf blocks | Branch blocks | Landable median / p10 | Reach | Joints in the way | ms per tree | Left median / p90 | Chopping time |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| acacia | 13 -> 13 | 17 -> 17 | 91 -> 88 | 9 -> 0 | 24 | 19 / 5 | 5.8 | 0 of 1067 | 0.2 -> 0.8 | 1.3 / 4.4 -> 0.2 / 2.2 | 14 -> 14 |
+| baldcypress | 31 -> 31 | 11 -> 11 | 114 -> 114 | 19 -> 0 | 26 | 7 / 3 | 1.4 | 18 of 255 | 0.1 -> 0.2 | 4.0 / 11.7 -> 1.6 / 4.3 | 12 -> 12 |
+| baldcypressswamp | 31 -> 31 | 10 -> 10 | 94 -> 95 | 0 -> 0 | 21 | 5 / 3 | 1.4 | 5 of 179 | 0.1 -> 0.2 | 1.9 / 4.6 -> 1.9 / 4.6 | 12 -> 11 |
+| bristleconepine | 10 -> 10 | 8 -> 8 | 69 -> 68 | 15 -> 0 | 22 | 6 / 0 | 1.4 | 0 of 206 | 0.1 -> 0.2 | 8.3 / 23.6 -> 8.2 / 23.2 | 8 -> 9 |
+| crimsonkingmaple | 14 -> 14 | 11 -> 11 | 209 -> 207 | 63 -> 0 | 74 | 8 / 6 | 1.0 | 0 of 182 | 0.2 -> 0.5 | 0.3 / 1.0 -> 0.2 / 1.0 | 15 -> 15 |
+| deadacacia | 12 -> 12 | 7 -> 7 | 19 -> 17 | 1 -> 0 | 6 | 4 / 1 | 4.0 | 0 of 184 | 0.0 -> 0.0 | 3.3 / 7.7 -> 3.7 / 8.3 | 8 -> 7 |
+| deadkapok | 32 -> 32 | 9 -> 9 | 104 -> 89 | 33 -> 0 | 58 | 20 / 0 | 2.2 | 0 of 1048 | 0.1 -> 0.2 | 0.4 / 2.6 -> 0.5 / 2.9 | 16 -> 14 |
+| deepforestlarch | 38 -> 38 | 5 -> 5 | 51 -> 51 | 18 -> 0 | 12 | 0 / 0 | 1.4 | 0 of 12 | 0.0 -> 0.1 | 1.4 / 4.5 -> 0.0 / 2.8 | 10 -> 11 |
+| ebony | 21 -> 21 | 11 -> 11 | 299 -> 294 | 94 -> 0 | 146 | 18 / 8 | 1.4 | 0 of 667 | 0.2 -> 0.6 | 0.2 / 0.9 -> 0.1 / 0.9 | 23 -> 20 |
+| fir | 43 -> 43 | 9 -> 9 | 454 -> 464 | 34 -> 0 | 166 | 12 / 0 | 1.0 | 122 of 270 | 0.5 -> 1.1 | 0.1 / 0.6 -> 0.1 / 0.6 | 21 -> 25 |
+| himalayanbirch | 19 -> 19 | 12 -> 12 | 87 -> 85 | 21 -> 0 | 26 | 8 / 1 | 8.0 | 0 of 43 | 0.1 -> 0.2 | 1.8 / 6.8 -> 1.0 / 2.5 | 11 -> 11 |
+| japanesemaple | 9 -> 9 | 11 -> 11 | 187 -> 181 | 54 -> 0 | 67 | 8 / 3 | 3.0 | 12 of 516 | 0.2 -> 0.3 | 16.7 / 46.2 -> 14.5 / 46.0 | 14 -> 14 |
+| kapok | 54 -> 54 | 22 -> 22 | 1037 -> 1025 | 159 -> 0 | 335 | 22 / 0 | 6.3 | 11 of 1371 | 4.3 -> 5.4 | 0.8 / 1.7 -> 0.4 / 0.8 | 36 -> 39 |
+| larch | 37 -> 37 | 11 -> 11 | 229 -> 227 | 66 -> 0 | 74 | 24 / 7 | 1.4 | 2 of 491 | 0.2 -> 0.4 | 1.6 / 5.2 -> 0.2 / 1.0 | 16 -> 17 |
+| largekapok | 66 -> 66 | 24 -> 24 | 2721 -> 2661 | 512 -> 0 | 1284 | 95 / 56 | 6.3 | 7 of 5333 | 18.6 -> 143.4 | 1.0 / 1.2 -> 0.9 / 1.0 | 63 -> 58 |
+| largekapok2 | 65 -> 65 | 23 -> 23 | 2587 -> 2505 | 461 -> 0 | 1015 | 199 / 169 | 5.0 | 13 of 11297 | 9.1 -> 44.2 | 1.2 / 1.7 -> 0.9 / 1.0 | 57 -> 57 |
+| mountainmaple | 6 -> 6 | 7 -> 7 | 67 -> 65 | 24 -> 0 | 22 | 6 / 0 | 1.0 | 0 of 13 | 0.1 -> 0.2 | 0.7 / 38.1 -> 0.7 / 38.1 | 8 -> 8 |
+| mountainpine | 13 -> 13 | 6 -> 6 | 38 -> 39 | 8 -> 0 | 6 | 2 / 0 | 3.6 | 2 of 24 | 0.0 -> 0.1 | 5.9 / 18.2 -> 1.3 / 5.9 | 7 -> 7 |
+| norwaymaple | 26 -> 26 | 13 -> 13 | 471 -> 462 | 129 -> 0 | 165 | 13 / 6 | 1.4 | 0 of 931 | 0.6 -> 1.4 | 0.1 / 0.5 -> 0.1 / 0.5 | 21 -> 23 |
+| oldenglishoak | 31 -> 31 | 39 -> 39 | 2285 -> 2219 | 834 -> 0 | 1172 | 119 / 71 | 8.5 | 175 of 7428 | 7.1 -> 25.8 | 0.6 / 1.0 -> 0.5 / 1.0 | 60 -> 56 |
+| oldkapok | 63 -> 63 | 33 -> 33 | 8940 -> 8832 | 4502 -> 0 | 4587 | 550 / 101 | 7.2 | 1152 of 28832 | 100.4 -> 30.3 | 6.1 / 10.0 -> 0.5 / 1.0 | 58 -> 66 |
+| purpleheart | 42 -> 42 | 17 -> 17 | 677 -> 655 | 150 -> 0 | 219 | 29 / 9 | 2.2 | 0 of 1151 | 1.2 -> 6.9 | 0.5 / 1.4 -> 0.2 / 0.6 | 26 -> 28 |
+| redwoodpine | 79 -> 79 | 17 -> 17 | 801 -> 800 | 155 -> 0 | 189 | 69 / 4 | 3.6 | 72 of 4461 | 0.4 -> 1.9 | 3.3 / 5.1 -> 2.5 / 4.1 | 40 -> 41 |
+| riverbirch | 21 -> 21 | 15 -> 15 | 335 -> 330 | 65 -> 0 | 103 | 15 / 4 | 3.0 | 0 of 1132 | 0.4 -> 1.2 | 0.7 / 1.9 -> 0.1 / 0.7 | 18 -> 19 |
+| scotspine | 32 -> 32 | 8 -> 8 | 90 -> 89 | 34 -> 0 | 26 | 6 / 0 | 1.4 | 0 of 178 | 0.1 -> 0.1 | 1.6 / 4.2 -> 0.5 / 2.3 | 11 -> 12 |
+| silverbirch | 21 -> 21 | 10 -> 10 | 189 -> 176 | 43 -> 0 | 56 | 8 / 0 | 1.4 | 0 of 449 | 0.2 -> 0.4 | 0.5 / 1.7 -> 0.0 / 1.5 | 14 -> 14 |
+| sugarmaple | 27 -> 27 | 14 -> 14 | 362 -> 356 | 84 -> 0 | 126 | 10 / 6 | 1.4 | 0 of 569 | 0.5 -> 1.1 | 0.3 / 0.9 -> 0.1 / 0.6 | 19 -> 20 |
+| truemulga | 11 -> 11 | 7 -> 7 | 21 -> 21 | 1 -> 0 | 2 | 1 / 0 | 4.2 | 0 of 24 | 0.0 -> 0.0 | 2.4 / 8.3 -> 0.0 / 8.3 | 7 -> 7 |
+| vineykapok | 27 -> 27 | 22 -> 22 | 178 -> 171 | 9 -> 0 | 58 | 32 / 14 | 8.5 | 4 of 1850 | 0.5 -> 0.8 | 1.5 / 2.7 -> 0.0 / 1.8 | 17 -> 17 |
+| walnut | 26 -> 26 | 15 -> 15 | 709 -> 677 | 229 -> 0 | 333 | 34 / 20 | 2.2 | 0 of 2156 | 0.5 -> 2.3 | 0.2 / 0.6 -> 0.1 / 0.3 | 32 -> 29 |
+| willow | 15 -> 15 | 17 -> 17 | 628 -> 592 | 248 -> 108 | 79 | 12 / 4 | 4.0 | 47 of 711 | 0.7 -> 0.8 | 4.3 / 8.6 -> 4.6 / 9.2 | 25 -> 24 |
+| sugi | 36 -> 36 | 8 -> 8 | 475 -> 475 | 93 -> 0 | 56 | 10 / 0 | 1.4 | 0 of 42 | 0.5 -> 0.4 | 0.4 / 1.1 -> 0.4 / 1.1 | 23 -> 23 |
+| hinoki | 25 -> 25 | 7 -> 7 | 219 -> 219 | 40 -> 0 | 25 | 4 / 0 | 1.4 | 0 of 0 | 0.2 -> 0.2 | 0.2 / 0.8 -> 0.2 / 0.8 | 15 -> 15 |
+| momifir | 35 -> 35 | 11 -> 11 | 539 -> 539 | 124 -> 0 | 86 | 19 / 7 | 1.4 | 0 of 356 | 0.4 -> 0.6 | 0.3 / 0.8 -> 0.3 / 0.8 | 23 -> 23 |
+| giantsequoia | 72 -> 72 | 22 -> 22 | 1732 -> 1682 | 210 -> 0 | 216 | 190 / 54 | 4.1 | 0 of 8824 | 5.3 -> 2.8 | 3.1 / 4.8 -> 3.2 / 4.9 | 52 -> 52 |
+| redmangrove | 15 -> 15 | 10 -> 10 | 185 -> 181 | 31 -> 0 | 23 | 6 / 1 | 1.4 | 0 of 30 | 0.3 -> 0.2 | 0.0 / 0.0 -> 0.0 / 0.0 | 17 -> 17 |
+| blackmangrove | 11 -> 11 | 11 -> 11 | 288 -> 286 | 30 -> 0 | 31 | 8 / 2 | 1.4 | 0 of 215 | 0.2 -> 0.2 | 0.1 / 1.8 -> 0.1 / 1.8 | 19 -> 16 |
+
+### Slim branches (0.9.0)
+
+100 oaks, same on 1.22.7 and 1.23.0-pre4, with the game's own collision and axe code:
+
+- 213 branch blocks per oak (median), all joined to the trunk or a branch at least as thick. A player can land on 51 of them
+  (6/16 or thicker, not upright, room to stand). At 18 of 4685 joints another branch is in the way of walking on.
+- Chopping one of two oaks 10 blocks apart, 60 pairs: the neighbour's trunk is never cut (SlimBranches off: 40 of 60), and 26%
+  of its wood falls too (off: 58%).
 
 For the red mangrove, "left" counts leaves only: the feet of its prop roots stay standing on the ground.
 

@@ -22,6 +22,10 @@ namespace RealisticTreeHeights;
 ///   show from below.
 /// Sizes follow the game's size roll: the typical oak is about 23 m tall with a crown about as wide.
 /// Blocks come from the oak's own treegen file: logs, leaves and branchy leaves.
+///
+/// With slim branches (config SlimBranches) the same oak grows as one in a forest does: the trunk keeps its full width
+/// for 65% of the height, the main limbs leave it one above the other, and every limb and twig is a chain of
+/// <see cref="BlockTreeBranch"/>s that thins out from 12/16 of a block to 4/16 (<see cref="SlimLimbs"/>).
 /// </summary>
 public class OakGenerator : OwnTreeGenerator
 {
@@ -31,13 +35,13 @@ public class OakGenerator : OwnTreeGenerator
     private static readonly float TypicalSize = Defaults.TypicalSizes["game:englishoak"] * Defaults.Vanilla["game:englishoak"].SizeMultiplier;
 
     /// <summary>Null if the game's oak can't be read (another mod's generator, or a renamed field).</summary>
-    public static OakGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f)
+    public static OakGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f, int[] branchIds = null)
     {
         if (original is not TreeGen || cfg?.treeBlocks == null) return null;
         var b = cfg.treeBlocks;
         int branchy = b.leavesBranchyBlockId > 0 ? b.leavesBranchyBlockId : b.leavesBlockId;
         if (b.logBlockId <= 0 || b.leavesBlockId <= 0) return null;
-        return new OakGenerator(cfg, ForestFloorOf(original), heightScale, crownScale, b.logBlockId, b.leavesBlockId, branchy);
+        return new OakGenerator(cfg, ForestFloorOf(original), heightScale, crownScale, b.logBlockId, b.leavesBlockId, branchy) { branchIds = branchIds };
     }
 
     public OakGenerator(TreeGenConfig config, ForestFloorSystem forestFloor, float heightScale, float crownScale, int logId, int leavesId, int branchyId)
@@ -54,17 +58,25 @@ public class OakGenerator : OwnTreeGenerator
         float R = Math.Max(2.5f, H * U(0.33f, 0.42f) * crownScale);
         bool wide = H >= 20;
 
+        bool slim = branchIds != null;
+        var limbs = slim ? new SlimLimbs(GameMath.Clamp(H / 20f, 0.5f, 1f)) : null;
+        // With slim branches the trunk goes on into the crown, and stands straighter so its 2x2 seldom steps sideways.
+        int Ht = slim ? Math.Max(Hb + 2, (int)Math.Round(H * 0.65f)) : Hb;
+        float straight = slim ? 0.45f : 1f, middle = slim ? 0.5f : 0f;
+
         // Trunk: a slight lean and a gentle bend.
         float lx = U(-0.08f, 0.08f), lz = U(-0.08f, 0.08f), bend = U(0, GameMath.TWOPI);
         var trunk = new List<Vec3d>();
-        for (int y = 0; y <= Hb; y++)
+        for (int y = 0; y <= Ht; y++)
         {
-            double w = 0.4 * Math.Sin(y * 0.5 + bend);
-            double x = lx * y + w * 0.6, z = lz * y + w * 0.8;
+            double w = 0.4 * straight * Math.Sin(y * 0.5 + bend);
+            double x = middle + lx * straight * y + w * 0.6, z = middle + lz * straight * y + w * 0.8;
+            if (slim) { x = Math.Floor(x); z = Math.Floor(z); } // so limbs start inside the trunk's own blocks
             v.Put(x, y, z, Log);
-            if (wide && y < Hb) { v.Put(x + 1, y, z, Log); v.Put(x, y, z + 1, Log); v.Put(x + 1, y, z + 1, Log); }
+            if (wide && (y < Ht || slim)) { v.Put(x + 1, y, z, Log); v.Put(x, y, z + 1, Log); v.Put(x + 1, y, z + 1, Log); }
             trunk.Add(new Vec3d(x + (wide ? 1 : 0.5), y + 0.5, z + (wide ? 1 : 0.5)));
         }
+        if (slim) limbs.AddTrunk(v.Blocks.Keys);
         if (H >= 28)
         {
             // Root flare: a few logs at the foot, around the 2x2.
@@ -87,7 +99,8 @@ public class OakGenerator : OwnTreeGenerator
 
         // A limb wanders from its start towards a target, turning a little at each step; the first part
         // (logShare of its length) is logs, the rest branchy leaves.
-        List<Vec3d> Limb(Vec3d from, Vec3d dir, Vec3d target, double logShare, double wander)
+        // thick and thin: a slim branch's size in sixteenths of a block, at its start and its tip.
+        List<Vec3d> Limb(Vec3d from, Vec3d dir, Vec3d target, double logShare, double wander, int thick, int thin)
         {
             var path = new List<Vec3d> { from };
             var p = from.Clone();
@@ -107,12 +120,13 @@ public class OakGenerator : OwnTreeGenerator
                 double reach = Math.Sqrt((q.X - T.X) * (q.X - T.X) + (q.Z - T.Z) * (q.Z - T.Z));
                 q.Y = Math.Max(q.Y, Math.Min(reach / 2 + 2.5, p.Y + 1));
                 double done = 1 - Math.Min(1, left / dist0);
-                v.Line(p, q, done < logShare ? Log : Branchy);
+                if (!slim) v.Line(p, q, done < logShare ? Log : Branchy);
                 p = q;
                 path.Add(q);
                 if (done > 0.3) limbPts.Add(q);
             }
             tips.Add(p);
+            limbs?.Add(path, thick, thin);
             return path;
         }
 
@@ -124,12 +138,23 @@ public class OakGenerator : OwnTreeGenerator
         int n = 3 + rand.NextInt(3);
         float az0 = U(0, GameMath.TWOPI);
         var limbAz = new List<double>();
+        // On a tall trunk the limbs start one above the other, and neighbours are never next in height.
+        int[] order = n == 3 ? new[] { 0, 2, 1 } : n == 4 ? new[] { 0, 2, 1, 3 } : new[] { 0, 3, 1, 4, 2 };
         for (int i = 0; i < n; i++)
         {
             double az = az0 + i * GameMath.TWOPI / n + U(-0.4f, 0.4f);
             limbAz.Add(az);
             double r = R * U(0.45f, 0.7f);
-            var path = Limb(T, Dir(az, U(0.5f, 1.05f)), Target(az, r, U(0.45f, 0.75f)), logShare, 0.3);
+            float elev = U(0.5f, 1.05f);
+            var to = Target(az, r, U(0.45f, 0.75f));
+            var start = T;
+            if (slim)
+            {
+                start = trunk[(int)Math.Round(Hb + (Ht - 2 - Hb) * order[i] / (n - 1.0))];
+                to.Y = Math.Min(H - 2, Math.Max(to.Y, start.Y + 2.5));
+                elev *= 0.7f;
+            }
+            var path = Limb(start, Dir(az, elev), to, logShare, 0.3, 12, 6);
             // Forks: smaller limbs off the main limb, spreading to the sides and outwards.
             int forks = 2 + rand.NextInt(2);
             for (int f = 0; f < forks && path.Count > 4; f++)
@@ -137,10 +162,10 @@ public class OakGenerator : OwnTreeGenerator
                 var from = path[(int)(path.Count * U(0.3f, 0.7f))];
                 double faz = az + (f % 2 == 0 ? 1 : -1) * U(0.35f, 0.9f);
                 double fr = R * U(0.6f, 0.95f);
-                Limb(from, Dir(faz, U(0.2f, 0.7f)), Target(faz, fr, U(0.3f, 0.7f)), logShare * 0.5, 0.35);
+                Limb(from, Dir(faz, U(0.2f, 0.7f)), Target(faz, fr, U(0.3f, 0.7f)), logShare * 0.5, 0.35, 8, 4);
             }
         }
-        Limb(T, Dir(U(0, GameMath.TWOPI), 1.4), new Vec3d(T.X + U(-1, 1) * R * 0.15, H - U(1.5f, 3f), T.Z + U(-1, 1) * R * 0.15), logShare, 0.25);
+        Limb(trunk[Ht], Dir(U(0, GameMath.TWOPI), 1.4), new Vec3d(T.X + U(-1, 1) * R * 0.15, H - U(1.5f, 3f), T.Z + U(-1, 1) * R * 0.15), logShare, 0.25, 12, 4);
 
         // Low limbs off the trunk, reaching out almost level between the main limbs.
         int low = H >= 12 ? 1 + rand.NextInt(2) : 0;
@@ -151,12 +176,12 @@ public class OakGenerator : OwnTreeGenerator
             double r = R * U(0.75f, 0.95f);
             double k = Reach(az) / R;
             var tgt = new Vec3d(T.X + r * k * Math.Cos(az), Math.Max(y + 1, Bottom(r) + 1.5), T.Z + r * k * Math.Sin(az));
-            var path = Limb(trunk[Math.Min(y, Hb)], Dir(az, U(0.15f, 0.35f)), tgt, logShare * 0.8, 0.3);
+            var path = Limb(trunk[Math.Min(y, Hb)], Dir(az, U(0.15f, 0.35f)), tgt, logShare * 0.8, 0.3, 10, 6);
             if (path.Count > 4)
             {
                 var from = path[path.Count / 2];
                 double faz = az + (rand.NextFloat() < 0.5f ? 1 : -1) * U(0.4f, 0.8f);
-                Limb(from, Dir(faz, 0.4), Target(faz, R * U(0.6f, 0.85f), U(0.2f, 0.5f)), 0.2, 0.35);
+                Limb(from, Dir(faz, 0.4), Target(faz, R * U(0.6f, 0.85f), U(0.2f, 0.5f)), 0.2, 0.35, 8, 4);
             }
         }
 
@@ -191,10 +216,12 @@ public class OakGenerator : OwnTreeGenerator
             var c = new Vec3d(T.X + r * k * Math.Cos(a), top - (top - bottom) * U(0.05f, 0.55f), T.Z + r * k * Math.Sin(a));
             var near = Nearest(c);
             if (near == null || near.DistanceTo(c) > R * 0.6) continue;
-            v.Line(near, c, Branchy);
+            if (slim) limbs.Add(new List<Vec3d> { near, c }, 4, 4);
+            else v.Line(near, c, Branchy);
             Clump(c, U(1.2f, 2.8f) * clumpScale);
         }
 
+        limbs?.PutInto(v.Blocks, Slim);
         return v.Blocks;
     }
 }
