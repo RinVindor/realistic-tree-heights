@@ -163,9 +163,9 @@ var failures = new List<string>();
     }
     foreach (var sp in NewTrees.All)
     {
-        var types = ChopCheck.Blocks(vs, sp.Wood ?? (sp.Source == "game:fir" ? "pine" : sp.Source == "game:redwoodpine" ? "redwood" : sp.Source.Substring(5)));
+        var types = ChopCheck.Blocks(vs, sp.Wood);
         var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
-        if (sp.OwnBlocks() is { } ownBlocks) c.treeBlocks = ownBlocks;
+        c.treeBlocks = sp.OwnBlocks();
         ChopCheck.Resolve(c, types);
         c.treeBlocks.otherLogBlockId = 0; // a resin log fells like a plain one, and isn't among these blocks
         string label = sp.Code.Substring(5) + " (added species)";
@@ -250,13 +250,12 @@ foreach (var (name, crown) in crownMedians)
     }
     foreach (var sp in NewTrees.All)
     {
-        string wood = sp.Wood ?? (sp.Source == "game:fir" ? "pine" : "redwood");
-        var types = ChopCheck.Blocks(vs, wood);
+        var types = ChopCheck.Blocks(vs, sp.Wood);
         var c = Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"));
-        if (sp.OwnBlocks() is { } own) c.treeBlocks = own;
+        c.treeBlocks = sp.OwnBlocks();
         ChopCheck.Resolve(c, types);
         c.treeBlocks.otherLogBlockId = 0;
-        var branches = BranchCheck.Blocks(tools, wood);
+        var branches = BranchCheck.Blocks(tools, sp.Wood);
         foreach (var kv in branches) types[kv.Key] = kv.Value;
         var slim = NewTree(sp, c);
         slim.UseSlimBranches(BranchCheck.Ids(branches));

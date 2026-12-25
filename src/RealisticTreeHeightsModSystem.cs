@@ -310,7 +310,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
 
     /// <summary>
     /// Registers the species the mod adds (<see cref="NewTrees"/>). Runs after every load of the game's
-    /// generators, because they take their blocks and forest floor from those.
+    /// generators, because they take their forest floor from those.
     /// </summary>
     private static void AddNewTrees()
     {
@@ -339,17 +339,18 @@ public class RealisticTreeHeightsModSystem : ModSystem
         }
     }
 
-    /// <summary>The config with a species' own blocks in place of the source tree's, or the config itself if it has none.</summary>
+    /// <summary>The config with a species' own blocks in place of the source tree's, or the config itself if those are missing.</summary>
     private static TreeGenConfig WithOwnWood(NewTrees.Species s, TreeGenConfig cfg)
     {
+        if (cfg == null) return null;
         var blocks = s.OwnBlocks();
-        if (blocks == null || cfg == null) return cfg;
         foreach (var code in new[] { blocks.logBlockCode, blocks.leavesBlockCode, blocks.leavesBranchyBlockCode })
             if (sapi.World.GetBlock(code) == null)
             {
                 log.Warning("[RealisticTreeHeights] {0}: block {1} is missing, using the wood of {2}.", s.Code, code, s.Source);
                 return cfg;
             }
+        if (blocks.otherLogBlockCode != null) blocks.otherLogChance = cfg.treeBlocks.otherLogChance;
         blocks.ResolveBlockNames(sapi, s.Code);
         return new TreeGenConfig { treeBlocks = blocks, Treetype = cfg.Treetype };
     }

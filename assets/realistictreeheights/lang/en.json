@@ -13,5 +13,9 @@
 	"block-treebranch-purpleheart-*": "Purpleheart branch",
 	"block-treebranch-willow-*": "Willow branch",
 	"block-treebranch-redmangrove-*": "Red mangrove branch",
-	"block-treebranch-blackmangrove-*": "Black mangrove branch"
+	"block-treebranch-blackmangrove-*": "Black mangrove branch",
+	"block-treebranch-sugi-*": "Sugi branch",
+	"block-treebranch-hinoki-*": "Hinoki branch",
+	"block-treebranch-momifir-*": "Momi fir branch",
+	"block-treebranch-giantsequoia-*": "Giant sequoia branch"
 }

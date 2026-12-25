@@ -6,7 +6,7 @@ is the why behind the code.
 ## How the patch works
 
 - Server-side `ModSystem` (`src/RealisticTreeHeightsModSystem.cs`). Clients need the mod too (`side` Universal, `requiredOnClient`): for
-  the mangroves' textures, shapes and names, and since 0.9.0 for the class of the branch blocks (`src/TreeBranch.cs`), the only code that
+  the added woods' textures, shapes and names, and since 0.9.0 for the class of the branch blocks (`src/TreeBranch.cs`), the only code that
   runs there.
 - A Harmony **postfix on `TreeGeneratorsUtil.LoadTreeGenerators`** scales every generator right after the
   game builds them (worldgen start and `/wgen treegen reload`). A second pass at
@@ -109,16 +109,16 @@ is the why behind the code.
 
 ## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
 
-- The conifers have no assets and no new blocks. `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
-  `game:giantsequoia` after every `LoadTreeGenerators`, borrowing the blocks and forest floor of `redwoodpine`
-  or `fir`. They sit in the `game` domain because `/wgen tree` only looks there.
+- `AddNewTrees` registers `game:sugi`, `game:hinoki`, `game:momifir` and
+  `game:giantsequoia` after every `LoadTreeGenerators`, with the forest floor of `redwoodpine`
+  or `fir` and their own wood (below). They sit in the `game` domain because `/wgen tree` only looks there.
 - Worldgen: a postfix on the internal `WgenTreeSupplier.LoadTrees` appends their `TreeVariant`s to
   `treeGenProps.TreeGens`. A species with `AddedTrees` 0 is left out of the list, because the game still
   picks a tree of weight 0 when nothing else fits.
 - `SuitabilitySizeBonus` is 0 on purpose: the game's bonus depends on spawn weight, so with it a rare tree
   always comes out larger than `MaxSize`. Size 1 is a tree of `TypicalHeight`.
 - They grow whatever `RealisticShapes` says (there is no vanilla shape to go back to).
-- To add another conifer: one entry in `NewTrees.All`, plus `factors.json` (1.0) and `widths.json` (`crown` 1.0,
+- To add another conifer: one entry in `NewTrees.All`, a wood (below), plus `factors.json` (1.0) and `widths.json` (`crown` 1.0,
   `crownWidth`, `typicalSize`), regenerate `Defaults.cs`, add it to `AddedTrees`. EngineCheck covers it by itself. Calibrating
   leaves these entries alone.
 
@@ -180,18 +180,22 @@ weight / 100) / 0.7 (`WgenTreeSupplier.GetRandomGenForClimate`), so rare trees n
 `tools/sim.py` is a Python port of `TreeGen.growBranch` for quick experiments. `tools/EngineCheck`
 runs the real game code and is the source of truth when the two disagree.
 
-## Mangrove wood (`src/MangroveWood.cs`, `assets/`, `tools/gen_wood.py`)
+## Added woods (`src/AddedWood.cs`, `assets/`, `tools/gen_wood.py`)
 
 - A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
-  assets in memory. `worldproperties/block/wood.json` gets the two woods; most wood blocks follow from that list.
-- Files that name woods one by one (40 in 1.22.7, 80 in 1.23.0-pre4) get a mangrove entry wherever they name **ebony**, by rule:
-  object keys, texts in lists, creative stacks, and `|ebony|` in `@` regular expressions. That avoids a set of JSON patches per game version.
-  Only the game's own domain is edited. Skipped: clutter, clothes, loot, and the maps where ebony's value doesn't suit (`SkippedMaps`).
-- Entries go **before** ebony's, because in `...ByType` maps the first match wins.
+  assets in memory. `worldproperties/block/wood.json` gets the added woods; most wood blocks follow from that list.
+- Files that name woods one by one (40 in 1.22.7, 80 in 1.23.0-pre4) get an entry per wood wherever they name its **kin** (`AddedWood.Woods`: ebony for the mangroves, redwood for the conifers), by rule:
+  object keys, texts in lists, creative stacks, and `|redwood|` in `@` regular expressions. That avoids a set of JSON patches per game version.
+  Only the game's own domain is edited. Skipped: clutter, clothes, loot, redwood's quarter trunks (`logsection`) and
+  the recipes for them, and the maps where the kin's value doesn't suit (`SkippedMaps`). Seed chance and growth time follow `SeedKin`.
+- Saplings: `treeGenByType` gets the wood's own code, so a wood must be named after its tree.
+- Momi fir also gets the game's resin logs, by the same rule with pine as kin, in that one file. The conifers' branchy leaves use redwood's shapes with their own textures.
+- Entries go **before** the kin's, because in `...ByType` maps the first match wins.
 - The blocks are in the `game` domain (`game:log-grown-redmangrove-ud`), as those files are. Textures must exist at the
-  paths ebony or purpleheart has in the client install (`assets/survival/textures`); check that on a new game version. The server install has no textures.
+  paths the kin has in the client install (`assets/survival/textures`); check that on a new game version. The server install has no textures.
 - `tools/gen_wood.py` draws the textures from scratch (never copy the game's art) and takes the name keys from both versions' `en.json`; run it again on a new game version,
-  or new items made of mangrove wood show a raw key as their name.
+  or new items made of these woods show a raw key as their name.
 - `NewTrees.Species.Wood` names the wood; `WithOwnWood` falls back to the source tree's blocks with a warning if the blocks are missing.
 - Tannin: `assets/realistictreeheights/recipes/barrel/mangrovetannin.json`, a copy of the oak recipes' amounts.
-- To give a conifer its own wood: add it to `Woods` and `gen_wood.py` (needle leaves need their own drawing and `treeType`), and set `Wood`.
+- To add a wood: a row in `AddedWood.Woods`, one in `gen_wood.py`, one in `gen_branches.py` (name and seed chance), and `Wood` in `NewTrees.All`. To check it, start a server and compare
+  the blocks and items that have the kin's name with those that have the new wood's.

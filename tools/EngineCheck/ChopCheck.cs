@@ -37,7 +37,7 @@ public static class ChopCheck
         var log = JObject.Parse(File.ReadAllText(Path.Combine(dir, "wood/woodtyped/log.json")));
         var leaves = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/normal.json")));
         var branchy = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/branchy.json")));
-        if (MangroveWood.Woods.Contains(wood)) foreach (var file in new[] { log, leaves, branchy }) MangroveWood.AddTwins(file);
+        if (AddedWood.Woods.Any(w => w.Code == wood)) foreach (var file in new[] { log, leaves, branchy }) AddedWood.AddTwins(file);
         leafWood ??= wood; // the crimson king maple has maple logs with leaves of their own
         var d = new Dictionary<int, Block> { [0] = new Block { BlockId = 0, Code = new AssetLocation("air"), Replaceable = 9999, BlockMaterial = EnumBlockMaterial.Air } };
         void Add(int id, string code, JObject file, EnumBlockMaterial mat) => d[id] = new Block
