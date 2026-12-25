@@ -162,7 +162,8 @@ The config file stores every default it was first written with (`Generators`, `C
 `TrunkDiameters`), so a new default never reaches an existing install by itself. When you change one,
 add the old value to `SupersededDefaults` in `RealisticTreeHeightsModSystem.cs`: on load, a config value
 still equal to the old default is updated, and a value the player chose is kept. This runs once per file
-(`ConfigVersion`), so raise `CurrentConfigVersion` too. (0.2.2 shipped the willow
+(`ConfigVersion`), so raise `CurrentConfigVersion` too. The existing rows are for version 0 files: give new
+rows their own `ConfigVersion < n` step in `UpdateConfig`, or a player's later choice gets overwritten. (0.2.2 shipped the willow
 shape without this at first, and the user's world kept the old willow factors.)
 
 ## Data flow for the defaults

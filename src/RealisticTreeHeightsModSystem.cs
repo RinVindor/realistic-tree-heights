@@ -156,7 +156,8 @@ public class RealisticTreeHeightsModSystem : ModSystem
         if (factors.TryGetValue(key, out factor))
         {
             reason = "configured";
-            if (Math.Abs(factor - 1f) < 0.001f) return false; // 1.0 means "leave this tree alone"
+            // The shrubs the mod doesn't change (dwarf birch, small sugar maple): a smaller dwarf birch places no blocks at all.
+            if (Defaults.Factors.TryGetValue(key, out float def) && def == 1f && factor == 1f) return false;
             if (config.CompensateForOtherTreeMods && Defaults.Vanilla.TryGetValue(key, out var van))
             {
                 // Height ~ sizeMultiplier / trunk widthloss. If another mod changed either one, aim for
@@ -511,8 +512,9 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// Defaults that a newer version replaced: (config table, generator, old default). The config file
     /// holds every default it was first written with, so without this a changed default would never
     /// reach an existing install. A value still equal to its old default is updated, once per config file (see
-    /// <see cref="TreeHeightConfig.ConfigVersion"/>); a value the player set themselves is kept. Raise
-    /// <see cref="CurrentConfigVersion"/> and add a row here whenever a default in factors.json or widths.json changes.
+    /// <see cref="TreeHeightConfig.ConfigVersion"/>); a value the player set themselves is kept.
+    /// These rows are for files of version 0. When a default in factors.json or widths.json changes, raise
+    /// <see cref="CurrentConfigVersion"/> and add the new rows with their own step in <see cref="UpdateConfig"/>.
     /// </summary>
     private static readonly (string table, string key, float old)[] SupersededDefaults =
     {
@@ -567,8 +569,8 @@ public class RealisticTreeHeightsModSystem : ModSystem
         ("CrownFactors", "game:willow", 2.5f),
     };
 
-    /// <summary>Raise this when a default changes, so existing config files are updated once more.</summary>
-    private const int CurrentConfigVersion = 1;
+    /// <summary>Raise this when a default or the meaning of a setting changes, and add a step to UpdateConfig.</summary>
+    private const int CurrentConfigVersion = 2;
 
     private static void UpdateOldDefaults(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
     {
@@ -585,20 +587,43 @@ public class RealisticTreeHeightsModSystem : ModSystem
     }
 
     /// <summary>
+    /// Up to 0.10 a factor of 1.0 was documented as "leave this tree as the game has it". That option is gone, so
+    /// a tree set to 1.0 for that reason goes back to the mod's default. Trees of other mods have no default and
+    /// keep their value.
+    /// </summary>
+    private static void DropUnchangedOption(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
+    {
+        foreach (var k in new List<string>(values.Keys))
+        {
+            if (Math.Abs(values[k] - 1f) > 0.001f || !defaults.TryGetValue(new AssetLocation(k).ToString(), out float now) || now == 1f) continue;
+            values[k] = now;
+            api.Logger.Notification("[RealisticTreeHeights] {0} {1}: 1.0 no longer means the game's own tree, set to the default {2}", table, k, now);
+        }
+    }
+
+    /// <summary>
     /// Brings a config file from an older version up to date. Only once: a player who later sets a value that
     /// happens to be an old default keeps it.
     /// </summary>
     internal static void UpdateConfig(ICoreServerAPI api, TreeHeightConfig cfg)
     {
         if (cfg.ConfigVersion >= CurrentConfigVersion) return;
-        UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
-        UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
-        UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
-        // 0.4.1 spaced by the sum of both crowns at 0.8; 0.4.2 changed the rule, and 0.8 would space far too much.
-        if (Math.Abs(cfg.CrownSpacing - 0.8f) < 0.001f)
+        if (cfg.ConfigVersion < 1)
         {
-            cfg.CrownSpacing = new TreeHeightConfig().CrownSpacing;
-            api.Logger.Notification("[RealisticTreeHeights] CrownSpacing: old default 0.8 updated to {0}", cfg.CrownSpacing);
+            UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);
+            UpdateOldDefaults(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
+            UpdateOldDefaults(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters);
+            // 0.4.1 spaced by the sum of both crowns at 0.8; 0.4.2 changed the rule, and 0.8 would space far too much.
+            if (Math.Abs(cfg.CrownSpacing - 0.8f) < 0.001f)
+            {
+                cfg.CrownSpacing = new TreeHeightConfig().CrownSpacing;
+                api.Logger.Notification("[RealisticTreeHeights] CrownSpacing: old default 0.8 updated to {0}", cfg.CrownSpacing);
+            }
+        }
+        if (cfg.ConfigVersion < 2)
+        {
+            DropUnchangedOption(api, "Generators", cfg.Generators, Defaults.Factors);
+            DropUnchangedOption(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors);
         }
         cfg.ConfigVersion = CurrentConfigVersion;
     }

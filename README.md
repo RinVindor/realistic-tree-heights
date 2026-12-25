@@ -50,17 +50,20 @@ Because it works on the loaded generators rather than on vanilla files:
 | `UnknownMinSizeMultiplier` | `0.5` | Unknown generators with a smaller `sizeMultiplier` count as shrubs and are skipped. `0` scales all. |
 | `CompensateForOtherTreeMods` | `true` | See above. |
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
-| `Generators` | vanilla table | Height factor per generator, relative to vanilla. `1.0` leaves a tree unchanged. |
+| `Generators` | vanilla table | Height factor per generator, relative to vanilla. The default gives real height; half the default gives half of it. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
 | `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow and the English oak. `false` keeps vanilla shapes. |
 | `SlimBranches` | `true` | Give trees real, slim branches that players can stand on (below). `false` grows limbs of logs and solid leaf blocks, as the game does. |
-| `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. `1.0` leaves the crown as it is. |
+| `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. The default gives a real crown width. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
 | `AddedTrees` | all `1.0` | How common each species the mod adds is, compared with the default. `2.0` is twice as likely, `0` never grows in new terrain. |
 | `CrownSpacing` | `0.55` | Space out trees in new forest by crown size, to old-growth densities (below). Higher spaces trees more; `0`: off, trees are placed as the game does. |
 
 Generator keys are codes like `game:englishoak` or `somemod:sometree`; a key without a domain means `game:`.
 To find a modded generator's code, look for `[RealisticTreeHeights] <code>: ...` lines in `server-main.log`.
+
+Up to 0.10, `1.0` in `Generators` or `CrownFactors` was meant to keep the game's own tree. That option is gone: the first
+start of a newer version sets such values back to the default. Values for other mods' trees are kept.
 
 Changes take effect on the next world load. Check a tree in game with `/wgen tree <name> <size>`.
 
