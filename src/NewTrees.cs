@@ -11,23 +11,23 @@ namespace RealisticTreeHeights;
 /// <summary>
 /// Tree species the game doesn't have: sugi, hinoki, momi fir, giant sequoia and two mangroves. They are registered as
 /// generators next to the game's own (so <c>/wgen tree sugi</c> works) and added to the list worldgen
-/// picks from. The conifers are built from the wood and leaves of the closest tree in the game; the mangroves
-/// have their own (<see cref="MangroveWood"/>).
+/// picks from. Each has its own wood, leaves and seeds (<see cref="AddedWood"/>).
 /// </summary>
 public static class NewTrees
 {
     /// <param name="Code">Generator code, in the game's domain because /wgen tree only looks there.</param>
-    /// <param name="Source">The game's generator that lends its forest floor, and its blocks if the species has no wood of its own.</param>
-    /// <param name="Wood">The species' own wood type, or null.</param>
+    /// <param name="Source">The game's generator that lends its forest floor, and its blocks if the species' own are missing.</param>
+    /// <param name="Wood">The species' own wood type.</param>
     /// <param name="CoastOnly">Not in the game's worldgen list: only <see cref="MangroveCoast"/> plants it, at sizes from Climate.</param>
-    public sealed record Species(string Code, string Source, TreeForm Form, TreeVariant Climate, string Wood = null, bool CoastOnly = false)
+    public sealed record Species(string Code, string Source, TreeForm Form, TreeVariant Climate, string Wood, bool CoastOnly = false)
     {
-        /// <summary>The blocks the tree is made of, not resolved to ids yet; null if it has no wood of its own.</summary>
-        public TreeGenBlocks OwnBlocks() => Wood == null ? null : new TreeGenBlocks
+        /// <summary>The blocks the tree is made of, not resolved to ids yet.</summary>
+        public TreeGenBlocks OwnBlocks() => new()
         {
             logBlockCode = new AssetLocation($"game:log-grown-{Wood}-ud"),
             leavesBlockCode = new AssetLocation($"game:leaves-grown-{Wood}"),
             leavesBranchyBlockCode = new AssetLocation($"game:leavesbranchy-grown-{Wood}"),
+            otherLogBlockCode = Form is ConiferForm { Resin: true } ? new AssetLocation($"game:log-resin-{Wood}-ud") : null,
         };
     }
 
@@ -44,7 +44,7 @@ public static class NewTrees
             TypicalHeight = 36, MaxHeight = 52, TrunkDiameter = 1.6f, TrunkPower = 1.2f,
             ClearTrunkMin = 0.2f, ClearTrunkMax = 0.36f, CrownRadius = 0.125f, CrownPower = 1.05f,
             RingSpacing = 2.1f, BranchesPerRadius = 1.4f, Rise = 0.3f, Droop = 0.5f, Spray = 0.38f, Fill = 0.7f,
-        }, Where(80, 0.55f, 1.4f, temp: (8, 18), rain: (160, 255), fert: (60, 255), forest: (80, 255), height: (0.4f, 0.85f))),
+        }, Where(80, 0.55f, 1.4f, temp: (8, 18), rain: (160, 255), fert: (60, 255), forest: (80, 255), height: (0.4f, 0.85f)), Wood: "sugi"),
 
         // Chamaecyparis obtusa. 20-35 m, slender trunk up to 1 m, narrow crown with a rounded top and flat,
         // drooping sprays. Drier, poorer ground and ridges.
@@ -53,7 +53,7 @@ public static class NewTrees
             TypicalHeight = 25, MaxHeight = 36, TrunkDiameter = 0.8f, TrunkPower = 1.2f,
             ClearTrunkMin = 0.25f, ClearTrunkMax = 0.4f, CrownRadius = 0.13f, CrownPower = 0.5f,
             RingSpacing = 2.2f, BranchesPerRadius = 1.2f, Rise = 0.05f, Droop = 0.5f, Spray = 0.5f, Fill = 0.3f,
-        }, Where(50, 0.55f, 1.4f, temp: (7, 17), rain: (140, 215), fert: (20, 170), forest: (60, 255), height: (0.45f, 1f))),
+        }, Where(50, 0.55f, 1.4f, temp: (7, 17), rain: (140, 215), fert: (20, 170), forest: (60, 255), height: (0.45f, 1f)), Wood: "hinoki"),
 
         // Abies firma. 30-50 m, trunk of 1-2 m, broad crown of long level branches in clear tiers.
         // Low mountains, mixed in with broadleaved trees.
@@ -63,7 +63,7 @@ public static class NewTrees
             ClearTrunkMin = 0.18f, ClearTrunkMax = 0.32f, CrownRadius = 0.165f, CrownPower = 0.7f,
             RingSpacing = 2.7f, BranchesPerRadius = 1.3f, Rise = 0.12f, Droop = 0.05f, Spray = 0.45f, Fill = 0.2f,
             Resin = true,
-        }, Where(40, 0.55f, 1.4f, temp: (8, 18), rain: (130, 220), fert: (40, 255), forest: (60, 255), height: (0.42f, 0.9f))),
+        }, Where(40, 0.55f, 1.4f, temp: (8, 18), rain: (130, 220), fert: (40, 255), forest: (60, 255), height: (0.42f, 0.9f)), Wood: "momifir"),
 
         // Sequoiadendron giganteum. About 76 m when mature, trunk of 3-6 m over a flared foot, bare for the
         // first third to half; a dense cone until about 55 m. Rare, on cool mountain slopes.
@@ -73,7 +73,7 @@ public static class NewTrees
             ClearTrunkMin = 0.36f, ClearTrunkMax = 0.5f, CrownRadius = 0.135f, CrownPower = 0.85f,
             RingSpacing = 2.2f, BranchesPerRadius = 1.3f, Rise = 0.15f, Droop = 0.25f, Spray = 0.4f, Fill = 0.6f,
             OldFromHeight = 55,
-        }, Where(6, 0.65f, 1.2f, temp: (5, 13), rain: (110, 170), fert: (50, 255), forest: (120, 255), height: (0.49f, 0.72f))),
+        }, Where(6, 0.65f, 1.2f, temp: (5, 13), rain: (110, 170), fert: (50, 255), forest: (120, 255), height: (0.49f, 0.72f)), Wood: "giantsequoia"),
 
         // Rhizophora mangle. 10-15 m on open coasts, 20-25 m along sheltered water, slender trunk on arching prop
         // roots, narrow irregular crown. MangroveCoast plants it in the sea; this climate is for the edges of

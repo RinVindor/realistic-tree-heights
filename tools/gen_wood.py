@@ -1,4 +1,4 @@
-"""Makes the art and names for the mangroves' own wood (src/MangroveWood.cs): assets/game/{textures,shapes,lang}.
+"""Makes the art and names for the added trees' own wood (src/AddedWood.cs): assets/game/{textures,shapes,lang}.
 
 Everything is drawn here from scratch, in the layout the game's block shapes expect; nothing is copied from the
 game's textures. Only the names need a game install, to know which name keys a wood has:
@@ -17,24 +17,60 @@ import numpy as np
 from PIL import Image
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "game"
-KIN = "ebony"  # the game's wood whose name keys are followed, as in MangroveWood.cs
 N = 32
 
+# kin: the game's wood whose name keys are followed, as in src/AddedWood.cs.
 WOODS = {
     # Rhizophora mangle: red-brown heartwood, thin pale sapwood; smooth grey bark with level cracks showing red.
     "redmangrove": dict(
-        name="Red mangrove", seed=11,
+        name="Red mangrove", kin="ebony", seed=11,
         wood=[(74, 32, 24), (108, 50, 36), (134, 67, 47), (156, 84, 60), (182, 108, 80)],
         sap=(188, 150, 112), bark=[(62, 48, 42), (98, 86, 78), (126, 116, 106), (146, 138, 127), (170, 163, 150)],
-        crack=(104, 52, 38), lichen=(168, 172, 148), scaly=False, banded=0.10,
+        crack=(104, 52, 38), lichen=(168, 172, 148), bark_kind="cracked", banded=0.10,
         leaf=dict(length=6.8, width=2.8), propagule=[(66, 84, 34), (98, 120, 48), (128, 146, 66)], cap=(104, 62, 36)),
     # Avicennia germinans: dark olive-brown wood in clear bands; dark bark broken into small square scales.
     "blackmangrove": dict(
-        name="Black mangrove", seed=47,
+        name="Black mangrove", kin="ebony", seed=47,
         wood=[(48, 42, 28), (74, 66, 43), (96, 87, 58), (117, 107, 74), (142, 132, 96)],
         sap=(168, 156, 120), bark=[(26, 22, 19), (46, 40, 35), (64, 57, 50), (82, 74, 65), (104, 95, 84)],
-        crack=(24, 19, 16), lichen=(112, 78, 46), scaly=True, banded=0.34,
+        crack=(24, 19, 16), lichen=(112, 78, 46), bark_kind="scaly", banded=0.34,
         leaf=dict(length=6.2, width=2.2), propagule=[(92, 108, 62), (126, 142, 88), (158, 172, 118)], cap=(86, 76, 48)),
+    # Cryptomeria japonica: pinkish-brown heartwood in clear bands; brown bark that peels in long strips; short curved
+    # needles all round cord-like shoots; round cones with prickly scales.
+    "sugi": dict(
+        name="Sugi", kin="redwood", seed=83,
+        wood=[(122, 66, 46), (158, 92, 64), (184, 116, 82), (204, 138, 100), (222, 162, 124)],
+        sap=(226, 198, 156), bark=[(56, 35, 26), (86, 55, 40), (112, 75, 56), (136, 97, 75), (162, 122, 98)],
+        crack=(42, 26, 20), bark_kind="fibrous", furrow=0.35, strips=9, banded=0.30,
+        needles=dict(shoot=13, droop=0.9, needle=2.6, angle=0.7, twigs=2, twig=6),
+        cone=[(74, 50, 32), (112, 78, 48), (150, 112, 70)], cone_size=(2.0, 2.0)),
+    # Chamaecyparis obtusa: pale yellow-pink wood, fine and even; red-brown bark in wide strips; flat fans of tiny scales;
+    # small round cones.
+    "hinoki": dict(
+        name="Hinoki", kin="redwood", seed=101,
+        wood=[(176, 134, 92), (202, 162, 116), (218, 182, 138), (230, 198, 156), (240, 214, 178)],
+        sap=(243, 226, 194), bark=[(60, 31, 24), (92, 48, 36), (120, 66, 50), (146, 88, 69), (174, 118, 97)],
+        crack=(44, 22, 18), bark_kind="fibrous", furrow=0.22, strips=6, banded=0.16,
+        needles=dict(shoot=11, droop=0.3, needle=1.0, angle=0.9, twigs=5, twig=5),
+        cone=[(84, 52, 34), (124, 82, 54), (160, 116, 80)], cone_size=(1.6, 1.6)),
+    # Abies firma: whitish wood without a dark heart; grey bark with resin blisters and shallow cracks; stiff needles in two
+    # flat rows; upright, barrel-shaped cones.
+    "momifir": dict(
+        name="Momi fir", kin="redwood", seed=131, resin=True,
+        wood=[(168, 146, 114), (192, 172, 140), (208, 190, 160), (220, 205, 178), (232, 220, 198)],
+        sap=(236, 227, 207), bark=[(72, 66, 62), (100, 93, 87), (124, 116, 108), (146, 138, 130), (170, 162, 152)],
+        crack=(58, 50, 46), lichen=(150, 156, 138), bark_kind="plates", banded=0.26,
+        needles=dict(shoot=12, droop=0.15, needle=3.4, angle=1.2, twigs=0, twig=0),
+        cone=[(92, 84, 44), (132, 120, 66), (168, 152, 94)], cone_size=(1.8, 3.6)),
+    # Sequoiadendron giganteum: dark red wood; thick, spongy cinnamon bark in deep furrows; bunches of cords covered in
+    # small pointed scales; egg-shaped woody cones.
+    "giantsequoia": dict(
+        name="Giant sequoia", kin="redwood", seed=163,
+        wood=[(96, 42, 30), (126, 58, 42), (148, 74, 54), (168, 92, 70), (190, 116, 92)],
+        sap=(214, 178, 138), bark=[(64, 28, 18), (102, 46, 28), (136, 66, 40), (162, 86, 56), (188, 112, 78)],
+        crack=(40, 18, 12), bark_kind="fibrous", furrow=0.75, strips=5, banded=0.20,
+        needles=dict(shoot=11, droop=-0.5, needle=1.4, angle=0.6, twigs=4, twig=7),
+        cone=[(80, 54, 34), (118, 84, 52), (150, 114, 74)], cone_size=(2.3, 3.0)),
 }
 
 
@@ -107,11 +143,58 @@ def hole(a, *rects):
     return np.concatenate([np.clip(a, 0, 255), alpha], axis=2)
 
 
+def fibrous_bark(w, rng):
+    """Bark in long upright strips that peel: fibres, dark furrows that wander sideways, and strips with a lit edge."""
+    v = np.zeros((N, N))
+    for x in range(N):
+        v[:, x] = rng.uniform(-0.45, 0.45) + 0.35 * noise(rng, N, int(rng.integers(2, 5))) + rng.normal(0, 0.1, N)
+    a = paint(v, w["bark"])
+    for i in range(w["strips"]):
+        base = (i + rng.uniform(0.2, 0.8)) * N / w["strips"]
+        path = base + 1.5 * noise(rng, N, 3)
+        depth = np.clip(0.55 + 0.6 * noise(rng, N, 4) + 0.5 * w["furrow"], 0, 1)
+        for y in range(N):
+            x = int(path[y]) % N
+            k = depth[y] * (0.55 + 0.45 * w["furrow"])
+            a[y, x] = (1 - k) * a[y, x] + k * np.array(w["crack"])
+            if w["furrow"] > 0.5:  # a deep furrow has a shaded side
+                a[y, (x - 1) % N] *= 1 - 0.45 * depth[y]
+            a[y, (x + 1) % N] *= 1 + 0.18 * depth[y]
+    for _ in range(int(14 * (1 - w["furrow"]))):  # ends of loose strips
+        y, x, n = rng.integers(N), rng.integers(N), rng.integers(3, 8)
+        for dy in range(n):
+            a[(y + dy) % N, x] *= 1.22
+        a[(y + n) % N, x] *= 0.55
+    return a
+
+
 def bark(w, rng):
     """Upright trunk bark, 32x32, repeats both ways."""
+    if w["bark_kind"] == "fibrous":
+        return fibrous_bark(w, rng)
     v = rng.normal(-0.05, 0.24, (N, N)) + 0.3 * noise(rng, N, 6)[None, :]
     a = paint(v, w["bark"])
-    if w["scaly"]:
+    if w["bark_kind"] == "plates":
+        for _ in range(9):  # shallow upright cracks
+            x, y, n = rng.integers(N), rng.integers(N), rng.integers(7, 17)
+            for dy in range(n):
+                if rng.random() < 0.2:
+                    x += rng.choice((-1, 1))
+                a[(y + dy) % N, x % N] = np.array(w["crack"]) * rng.uniform(0.9, 1.3)
+                a[(y + dy) % N, (x + 1) % N] *= 1.13
+        for _ in range(16):  # resin blisters: short level bumps
+            y, x = rng.integers(N, size=2)
+            a[y, x] *= 1.2
+            a[y, (x + 1) % N] *= 1.2
+            a[(y + 1) % N, x] *= 0.78
+            a[(y + 1) % N, (x + 1) % N] *= 0.78
+        for _ in range(4):  # lichen
+            y, x = rng.integers(N, size=2)
+            for _ in range(12):
+                dy, dx = rng.normal(0, 1.6, 2).round().astype(int)
+                p = (y + dy) % N, (x + dx) % N
+                a[p] = 0.55 * a[p] + 0.45 * np.array(w["lichen"])
+    elif w["bark_kind"] == "scaly":
         # Small scales in staggered columns, split by dark cracks.
         for i, x in enumerate((0, 6, 11, 16, 22, 27)):
             off = rng.integers(0, 6)
@@ -191,6 +274,65 @@ def leaf_sprays(w, rng, size):
     return np.clip(img, 0, 255)
 
 
+def needle_sprays(w, rng, size):
+    """Grey conifer foliage, which the game tints: shoots with side twigs, and needles or scales along both."""
+    img = np.zeros((size, size, 4))
+    k = w["needles"]
+    scale = 1.0 if size == 64 else 0.8
+
+    def dot(x, y, tone):
+        img[int(y) % size, int(x) % size] = (tone, tone, tone, 255)  # wraps round, so the texture repeats
+
+    def twig(x, y, t, length, droop, tone, needle):
+        """A twig from (x, y) at angle t. Gives its points and directions."""
+        out = []
+        for i in range(max(2, int(length))):
+            if i % 2 == 0:  # needles with gaps between them
+                n = max(1, int(round(needle * (1 - 0.4 * i / length))))
+                for side in (-1, 1):
+                    a = t + side * k["angle"]
+                    lit = 34 if np.sin(a) < 0 else -30  # needles pointing up catch the light
+                    for j in range(1, n + 1):
+                        dot(x + j * np.cos(a), y + j * np.sin(a), np.clip(tone + lit + 7 * j + rng.uniform(-9, 9), 48, 228))
+            out.append((x, y, t))
+            x, y, t = x + np.cos(t), y + np.sin(t), t + droop / length
+        for px, py, _ in out:
+            dot(px, py, max(46, tone - 18 + rng.uniform(-8, 8)))
+        return out
+
+    cells = 7 if size == 64 else 4
+    pts = [((i + (j % 2) * 0.5) * size / cells + rng.uniform(-2, 2), (j + 0.5) * size / cells + rng.uniform(-1.5, 1.5))
+           for j in range(cells) for i in range(cells)]
+    rng.shuffle(pts)
+    for n, (x, y) in enumerate(pts):
+        t, droop = rng.uniform(-0.6, 0.35), k["droop"]
+        if n % 2:  # half of them point left
+            t, droop = np.pi - t, -droop
+        length = k["shoot"] * scale
+        tone = rng.uniform(105, 165)
+        stem = twig(x, y, t, length, droop, tone, k["needle"] * scale)
+        for i in range(k["twigs"]):  # side twigs, longest at the foot
+            px, py, pt = stem[min(len(stem) - 1, 1 + int(i * (len(stem) - 2) / k["twigs"]))]
+            twig(px, py, pt + (0.9 if i % 2 else -0.9), k["twig"] * scale * (1 - 0.5 * i / k["twigs"]), droop * 0.6, tone, k["needle"] * scale * 0.7)
+    return np.clip(img, 0, 255)
+
+
+def rods(w, rng, lying, b, framed):
+    """The panel of a rough-hewn fence: thin split rods, tied at two places; framed: with a strip of bark along two edges."""
+    a = lying * 0.92
+    for y in range(0, N, 3):
+        a[y:y + 3] *= rng.uniform(0.85, 1.12)
+        shade(a, 0, y, N, y + 1, 1.12)
+        shade(a, 0, y + 2, N, min(N, y + 3), 0.58)
+    for x in (6, 25 if not framed else 21):
+        shade(a, x, 0, x + 1, N, 0.45), shade(a, x + 1, 0, x + 2, N, 0.72)
+    if framed:
+        a[28:] = np.rot90(b)[28:]
+        a[:, 28:] = b[:, 28:]
+        shade(a, 0, 27, 28, 28, 0.6), shade(a, 27, 0, 28, 28, 0.6)
+    return a
+
+
 # --- textures --------------------------------------------------------------------------------------------------
 
 def textures(code, w):
@@ -256,6 +398,10 @@ def textures(code, w):
                     dy, dx = r.normal(0, 1.8, 2).round().astype(int)
                     a[(y + dy) % N, (x0 + dx) % N] = np.array((78, 92, 34)) * r.uniform(0.7, 1.25)
         t[f"{W}path/{code}{n}"] = a
+
+    if w["kin"] == "redwood":  # the game has no such fence for its hardest woods
+        t[f"{W}roughfence/{code}"] = rods(w, rng(38), lying(38), b, False)
+        t[f"{W}roughfence/{code}2"] = rods(w, rng(38), lying(38), b, True)
 
     # Roof shingles
     def shingles(k, rows):
@@ -375,10 +521,19 @@ def textures(code, w):
     shade(a, 4, 9, 18, 10, 0.5), shade(a, 5, 10, 18, N, 0.78), shade(a, 4, 5, 5, N, 0.6), shade(a, 18, 5, 19, N, 1.18), shade(a, 22, 0, 23, N, 1.15)
     t[f"{C}side-top-{code}-deco1"] = a
 
-    # Leaves and the seedling
-    t[f"block/plant/leaves/large/{code}1"] = leaf_sprays(w, rng(90), 64)
-    t[f"block/plant/leaves/small/{code}1"] = leaf_sprays(w, rng(91), 32)
+    # Leaves and the seed or seedling
+    sprays = needle_sprays if "needles" in w else leaf_sprays
+    t[f"block/plant/leaves/large/{code}1"] = sprays(w, rng(90), 64)
+    t[f"block/plant/leaves/small/{code}1"] = sprays(w, rng(91), 32)
     r = rng(92)
+    if "cone" in w:  # overlapping scales, each with a lit lip
+        seed = np.zeros((16, 16, 3))
+        for y in range(16):
+            for x in range(16):
+                at = (x + (y // 2 % 2)) % 2
+                seed[y, x] = np.array(w["cone"][2 if at and y % 2 == 0 else 1 if at else 0]) * r.uniform(0.92, 1.1)
+        t[f"item/resource/seeds/{code}"] = seed
+        return t
     seed = np.zeros((16, 16, 3))
     seed[:] = w["propagule"][1]
     seed[:, :8] = paint(r.uniform(-0.7, 0.7, (16, 8)) + np.linspace(0.3, -0.5, 16)[:, None], w["propagule"])
@@ -389,8 +544,9 @@ def textures(code, w):
 
 # --- shapes ---------------------------------------------------------------------------------------------------
 
-def box(name, frm, to, tex, uv=(0, 0), origin=None, rot=None, wind=0, flat=None, tint=False, uv_scale=1.0):
-    """One element of a shape. flat: only these faces are drawn. uv: top left corner in the texture."""
+def box(name, frm, to, tex, uv=(0, 0), origin=None, rot=None, wind=0, flat=None, tint=None, uv_scale=1.0):
+    """One element of a shape. flat: only these faces are drawn. uv: top left corner in the texture.
+    tint: the game's colour maps for climate and season."""
     size = [round(b - a, 3) for a, b in zip(frm, to)]
     faces = {}
     for face, (w, h) in dict(north=(0, 1), east=(2, 1), south=(0, 1), west=(2, 1), up=(0, 2), down=(0, 2)).items():
@@ -402,7 +558,8 @@ def box(name, frm, to, tex, uv=(0, 0), origin=None, rot=None, wind=0, flat=None,
         faces[face] = f
     e = {"name": name, "from": frm, "to": to, "rotationOrigin": origin or frm}
     if tint:
-        e.update(climateColorMap="climatePlantTint", seasonColorMap="seasonalFoliage", renderPass=1)
+        climate, season = tint
+        e.update(climateColorMap=climate, seasonColorMap=season, renderPass=1)
     if rot:
         e.update({f"rotation{k}": v for k, v in rot.items()})
     e["faces"] = faces
@@ -425,12 +582,43 @@ def seedling(code, scale=1.0):
             parts.append(box(f"root{i}", at(-0.25, 0, -0.25), at(0.25, 4.6, 0.25), "bark", (3 * i, 0), at(0, 4, 0), tilt, uv_scale=scale))
     for i, (y, a, length) in enumerate(((5, 15, 4.5), (6.5, 105, 4.5), (8, 60, 4), (9, 150, 3.5))):
         # A pair of crossing planes with leaves at each level.
-        parts.append(box(f"leaves{i}", at(-length, y - 2, 0), at(length, y + 3, 0), "leaves", ((i * 3) % 7, (i * 4) % 8), at(0, y, 0), {"Y": a}, 7, ("north",), True, scale))
+        parts.append(box(f"leaves{i}", at(-length, y - 2, 0), at(length, y + 3, 0), "leaves", ((i * 3) % 7, (i * 4) % 8), at(0, y, 0), {"Y": a}, 7, ("north",), ("climatePlantTint", "seasonalFoliage"), scale))
+    return parts
+
+
+def conifer_seedling(scale=1.0):
+    """A young conifer: a thin trunk in a cone of foliage, on three crossing planes."""
+    s = lambda v: round(v * scale, 3)
+    at = lambda x, y, z: [round(8 + s(x), 3), s(y), round(8 + s(z), 3)]
+    parts = [box("stem", at(-0.4, 0, -0.4), at(0.4, 9, 0.4), "bark", (4, 0), wind=4, uv_scale=scale)]
+    for i, (y, length) in enumerate(((1.5, 4), (4, 3.2), (6.5, 2.2), (9, 1.1))):
+        for j in range(3):
+            parts.append(box(f"leaves{i}{j}", at(-length, y, 0), at(length, y + 2.8, 0), "leaves", ((i * 3 + j * 2) % 8, (i * 4 + j) % 12), at(0, y, 0),
+                             {"Y": 60 * j + 15 * i}, 7, ("north",), ("climateDarkerPlantTint", "seasonalNeedles"), scale))
+    return parts
+
+
+def cone(width, height):
+    """A cone standing on its stalk, thickest below the middle."""
+    parts = []
+    for i, (lo, hi, k) in enumerate(((0, 0.18, 0.62), (0.18, 0.62, 1.0), (0.62, 0.85, 0.78), (0.85, 1.0, 0.42))):
+        r_ = width * k / 2
+        parts.append(box(f"scales{i}", [round(8 - r_, 3), round(height * lo, 3), round(8 - r_, 3)], [round(8 + r_, 3), round(height * hi, 3), round(8 + r_, 3)],
+                         "seed", (i * 2, i * 3), uv_scale=0.4))
+        if i == 1:  # rounds off the corners
+            q = round(width * 0.38, 3)
+            parts.append(box("round", [8 - q, round(height * 0.2, 3), 8 - q], [8 + q, round(height * 0.6, 3), 8 + q], "seed", (1, 8), [8, 0, 8], {"Y": 45}, uv_scale=0.4))
     return parts
 
 
 def shapes(code):
     tex = {"bark": f"block/wood/bark/{code}", "seed": f"item/resource/seeds/{code}", "leaves": f"block/plant/leaves/large/{code}1"}
+    if "cone" in WOODS[code]:
+        del tex["seed"]
+        s = {f"block/plant/sapling/plaintree/{code}": shape(tex, conifer_seedling())}
+        s[f"block/plant/sapling/plaintree/potted/{code}-large"] = shape(tex, conifer_seedling(2.0))
+        s[f"item/resource/seeds/{code}"] = shape({"seed": f"item/resource/seeds/{code}"}, cone(*WOODS[code]["cone_size"]))
+        return s
     s = {f"block/plant/sapling/plaintree/{code}": shape(tex, seedling(code))}
     s[f"block/plant/sapling/plaintree/potted/{code}-large"] = shape(tex, seedling(code, 2.0))
     tex = {"seed": f"item/resource/seeds/{code}"}
@@ -450,19 +638,28 @@ def shapes(code):
 # --- names ----------------------------------------------------------------------------------------------------
 
 def names(installs):
-    """English names: the keys the kin has in the games' own language files, with the mangroves' names in them."""
+    """English names: the keys each kin has in the games' own language files, with the added woods' names in them."""
     out = {}
-    word = re.compile(rf"(?<![A-Za-z]){KIN}(?![A-Za-z])")
-    for vs in installs:
-        text = (Path(vs) / "assets/game/lang/en.json").read_text(encoding="utf-8-sig")
-        for key, value in re.findall(r'^\s*"([^"]+)"\s*:\s*"([^"]*)"', text, re.M):
-            if not word.search(key) or "clothes" in key or "clutter" in key:
+
+    def add(kin, woods, wanted):
+        word = re.compile(rf"(?<![A-Za-z]){kin}(?![A-Za-z])")
+        for key, value in lines:
+            if not word.search(key) or "clothes" in key or "clutter" in key or "logsection" in key or not wanted(key):
                 continue
-            for code, w in WOODS.items():
-                v = value.replace(KIN.capitalize(), w["name"]).replace(KIN, w["name"].lower())
-                if "treeseed" in key:
+            for code in woods:
+                name = WOODS[code]["name"]
+                v = value.replace(kin.capitalize(), name).replace(kin, name[0].lower() + name[1:])
+                if "treeseed" in key and "propagule" in WOODS[code]:
                     v = v.replace("seed", "propagule")
                 out[word.sub(code, key)] = v
+
+    for vs in installs:
+        text = (Path(vs) / "assets/game/lang/en.json").read_text(encoding="utf-8-sig")
+        lines = re.findall(r'^\s*"([^"]+)"\s*:\s*"((?:[^"\\]|\\.)*)"', text, re.M)
+        lines = [(k, json.loads(f'"{v}"')) for k, v in lines]
+        for kin in dict.fromkeys(w["kin"] for w in WOODS.values()):
+            add(kin, [c for c, w in WOODS.items() if w["kin"] == kin], lambda key: True)
+        add("pine", [c for c, w in WOODS.items() if w.get("resin")], lambda key: "log-resin" in key)
     return dict(sorted(out.items(), key=lambda kv: kv[0]))
 
 
