@@ -205,6 +205,25 @@ foreach (var (name, crown) in crownMedians)
     old.Generators["game:walnut"] = 2.26f;
     update.Invoke(null, new object[] { api, old });
     if (old.Generators["game:walnut"] != 2.26f) failures.Add("A config file is updated more than once");
+
+    // 1.0 used to mean "leave this tree as the game has it"; files from then get the defaults back.
+    var kept = new TreeHeightConfig { ConfigVersion = 1 };
+    kept.Generators["englishoak"] = 1f; kept.Generators["somemod:tree"] = 1f; kept.Generators["game:walnut"] = 2.26f; kept.CrownFactors["game:willow"] = 1f;
+    update.Invoke(null, new object[] { api, kept });
+    if (kept.Generators["englishoak"] != Defaults.Factors["game:englishoak"] || kept.CrownFactors["game:willow"] != Defaults.CrownFactors["game:willow"]) failures.Add("A 1.0 from an older config file isn't set back to the default");
+    if (kept.Generators["somemod:tree"] != 1f || kept.Generators["game:dwarfbirch"] != 1f) failures.Add("A 1.0 that isn't the old option is overwritten");
+    if (kept.Generators["game:walnut"] != 2.26f) failures.Add("Old defaults are updated again in a newer config file");
+}
+
+// 1.0 is a factor like any other, so GlobalMultiplier applies to it; only the shrubs the mod doesn't change are skipped.
+{
+    var table = (Dictionary<string, float>)modType.GetField("factors", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+    float walnut = table["game:walnut"];
+    table["game:walnut"] = 1f; cfg.GlobalMultiplier = 0.5f;
+    foreach (var (name, expect) in new[] { ("walnut", true), ("dwarfbirch", false), ("sugarmaplesmall", false) })
+        if ((bool)modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), Load(Path.Combine(wg, "treegen", name + ".json")) }) != expect)
+            failures.Add($"{name} at 1.0 with GlobalMultiplier 0.5: expected it to be {(expect ? "scaled" : "left alone")}");
+    table["game:walnut"] = walnut; cfg.GlobalMultiplier = 1f;
 }
 
 // The added species in worldgen: the Harmony postfix's target must exist, and the game's own picker must choose

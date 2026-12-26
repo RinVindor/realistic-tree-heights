@@ -40,8 +40,8 @@ public class TreeHeightConfig
     /// <summary>
     /// Height factor per generator, relative to vanilla. Key is the generator code, such as
     /// "game:englishoak" or "somemod:mytree"; a key without a domain means "game:".
-    /// 1.0 leaves a tree unchanged, 2.0 doubles its height. A vanilla generator missing here
-    /// falls back to the built-in default.
+    /// The built-in default gives real height, and half of it gives half of real height. A vanilla generator
+    /// missing here falls back to the default.
     /// </summary>
     public Dictionary<string, float> Generators = new(Defaults.Factors);
 
@@ -70,7 +70,7 @@ public class TreeHeightConfig
 
     /// <summary>
     /// Crown width factor per generator: every branch's widthLoss is divided by it, so branches grow
-    /// that many times longer. 1.0 leaves the crown as it is. Leaves per tree grow faster than the
+    /// that many times longer. The built-in default gives a real crown width. Leaves per tree grow faster than the
     /// factor (about its square), so large values cost worldgen time.
     /// </summary>
     public Dictionary<string, float> CrownFactors = new(Defaults.CrownFactors);
