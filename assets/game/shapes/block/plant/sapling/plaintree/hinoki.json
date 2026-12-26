@@ -1,0 +1,1548 @@
+{
+	"textureWidth": 16,
+	"textureHeight": 16,
+	"textures": {
+		"bark": "block/wood/bark/hinoki",
+		"leaves": "block/plant/leaves/large/hinoki1"
+	},
+	"elements": [
+		{
+			"name": "stem",
+			"from": [
+				7.6,
+				0.0,
+				7.6
+			],
+			"to": [
+				8.4,
+				9.0,
+				8.4
+			],
+			"rotationOrigin": [
+				7.6,
+				0.0,
+				7.6
+			],
+			"faces": {
+				"north": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						4.8,
+						9.0
+					],
+					"windMode": [
+						4,
+						4,
+						4,
+						4
+					]
+				},
+				"east": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						4.8,
+						9.0
+					],
+					"windMode": [
+						4,
+						4,
+						4,
+						4
+					]
+				},
+				"south": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						4.8,
+						9.0
+					],
+					"windMode": [
+						4,
+						4,
+						4,
+						4
+					]
+				},
+				"west": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						4.8,
+						9.0
+					],
+					"windMode": [
+						4,
+						4,
+						4,
+						4
+					]
+				},
+				"up": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						4.8,
+						0.8
+					],
+					"windMode": [
+						4,
+						4,
+						4,
+						4
+					]
+				},
+				"down": {
+					"texture": "#bark",
+					"uv": [
+						4,
+						0,
+						4.8,
+						0.8
+					],
+					"windMode": [
+						4,
+						4,
+						4,
+						4
+					]
+				}
+			}
+		},
+		{
+			"name": "leaves00",
+			"from": [
+				4.0,
+				1.5,
+				8.0
+			],
+			"to": [
+				12.0,
+				4.3,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				1.5,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 0,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						0,
+						8.0,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						0,
+						0.0,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						0,
+						8.0,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						0,
+						0.0,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						0,
+						8.0,
+						0.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						0,
+						8.0,
+						0.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves01",
+			"from": [
+				4.0,
+				1.5,
+				8.0
+			],
+			"to": [
+				12.0,
+				4.3,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				1.5,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 60,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						1,
+						10.0,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						1,
+						2.0,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						1,
+						10.0,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						1,
+						2.0,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						1,
+						10.0,
+						1.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						1,
+						10.0,
+						1.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves02",
+			"from": [
+				4.0,
+				1.5,
+				8.0
+			],
+			"to": [
+				12.0,
+				4.3,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				1.5,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 120,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						4,
+						2,
+						12.0,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						4,
+						2,
+						4.0,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						4,
+						2,
+						12.0,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						4,
+						2,
+						4.0,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						4,
+						2,
+						12.0,
+						2.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						4,
+						2,
+						12.0,
+						2.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves10",
+			"from": [
+				4.8,
+				4.0,
+				8.0
+			],
+			"to": [
+				11.2,
+				6.8,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				4.0,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 15,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						4,
+						9.4,
+						6.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						4,
+						3.0,
+						6.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						4,
+						9.4,
+						6.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						4,
+						3.0,
+						6.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						4,
+						9.4,
+						4.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						4,
+						9.4,
+						4.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves11",
+			"from": [
+				4.8,
+				4.0,
+				8.0
+			],
+			"to": [
+				11.2,
+				6.8,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				4.0,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 75,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						5,
+						11.4,
+						7.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						5,
+						5.0,
+						7.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						5,
+						11.4,
+						7.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						5,
+						5.0,
+						7.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						5,
+						11.4,
+						5.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						5,
+						11.4,
+						5.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves12",
+			"from": [
+				4.8,
+				4.0,
+				8.0
+			],
+			"to": [
+				11.2,
+				6.8,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				4.0,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 135,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						7,
+						6,
+						13.4,
+						8.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						7,
+						6,
+						7.0,
+						8.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						7,
+						6,
+						13.4,
+						8.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						7,
+						6,
+						7.0,
+						8.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						7,
+						6,
+						13.4,
+						6.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						7,
+						6,
+						13.4,
+						6.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves20",
+			"from": [
+				5.8,
+				6.5,
+				8.0
+			],
+			"to": [
+				10.2,
+				9.3,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				6.5,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 30,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						6,
+						8,
+						10.4,
+						10.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						6,
+						8,
+						6.0,
+						10.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						6,
+						8,
+						10.4,
+						10.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						6,
+						8,
+						6.0,
+						10.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						6,
+						8,
+						10.4,
+						8.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						6,
+						8,
+						10.4,
+						8.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves21",
+			"from": [
+				5.8,
+				6.5,
+				8.0
+			],
+			"to": [
+				10.2,
+				9.3,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				6.5,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 90,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						9,
+						4.4,
+						11.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						9,
+						0.0,
+						11.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						9,
+						4.4,
+						11.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						9,
+						0.0,
+						11.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						9,
+						4.4,
+						9.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						0,
+						9,
+						4.4,
+						9.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves22",
+			"from": [
+				5.8,
+				6.5,
+				8.0
+			],
+			"to": [
+				10.2,
+				9.3,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				6.5,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 150,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						10,
+						6.4,
+						12.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						10,
+						2.0,
+						12.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						10,
+						6.4,
+						12.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						10,
+						2.0,
+						12.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						10,
+						6.4,
+						10.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						2,
+						10,
+						6.4,
+						10.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves30",
+			"from": [
+				6.9,
+				9.0,
+				8.0
+			],
+			"to": [
+				9.1,
+				11.8,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				9.0,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 45,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						1,
+						0,
+						3.2,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						1,
+						0,
+						1.0,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						1,
+						0,
+						3.2,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						1,
+						0,
+						1.0,
+						2.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						1,
+						0,
+						3.2,
+						0.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						1,
+						0,
+						3.2,
+						0.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves31",
+			"from": [
+				6.9,
+				9.0,
+				8.0
+			],
+			"to": [
+				9.1,
+				11.8,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				9.0,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 105,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						1,
+						5.2,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						1,
+						3.0,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						1,
+						5.2,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						1,
+						3.0,
+						3.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						1,
+						5.2,
+						1.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						3,
+						1,
+						5.2,
+						1.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		},
+		{
+			"name": "leaves32",
+			"from": [
+				6.9,
+				9.0,
+				8.0
+			],
+			"to": [
+				9.1,
+				11.8,
+				8.0
+			],
+			"rotationOrigin": [
+				8.0,
+				9.0,
+				8.0
+			],
+			"climateColorMap": "climateDarkerPlantTint",
+			"seasonColorMap": "seasonalNeedles",
+			"renderPass": 1,
+			"rotationY": 165,
+			"faces": {
+				"north": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						2,
+						7.2,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					]
+				},
+				"east": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						2,
+						5.0,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"south": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						2,
+						7.2,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"west": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						2,
+						5.0,
+						4.8
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"up": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						2,
+						7.2,
+						2.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				},
+				"down": {
+					"texture": "#leaves",
+					"uv": [
+						5,
+						2,
+						7.2,
+						2.0
+					],
+					"windMode": [
+						7,
+						7,
+						7,
+						7
+					],
+					"enabled": false
+				}
+			}
+		}
+	]
+}

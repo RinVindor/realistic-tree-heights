@@ -12,7 +12,7 @@ public abstract class TreeForm
     public float TypicalHeight;
 
     /// <param name="source">The game's generator that lends its forest floor.</param>
-    /// <param name="cfg">The config with the blocks to use: the source's, or one with the species' own.</param>
+    /// <param name="cfg">The config with the blocks to use: one with the species' own, or the source's.</param>
     /// <returns>Null if the source can't be read.</returns>
     public abstract AddedTreeGenerator Create(ITreeGenerator source, TreeGenConfig cfg, float heightScale, float crownScale = 1f);
 
@@ -23,7 +23,7 @@ public abstract class TreeForm
 /// <summary>Base for the generators of the species the mod adds (<see cref="NewTrees"/>).</summary>
 public abstract class AddedTreeGenerator : OwnTreeGenerator
 {
-    /// <summary>The game's generator the forest floor comes from, and the blocks if the species has no wood of its own.</summary>
+    /// <summary>The game's generator the forest floor comes from, and the blocks if the species' own are missing.</summary>
     internal ITreeGenerator Source { get; }
 
     protected AddedTreeGenerator(ITreeGenerator source, TreeGenConfig cfg, float heightScale, float crownScale)

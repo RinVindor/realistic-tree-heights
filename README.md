@@ -10,10 +10,10 @@ Trunks and crowns get closer to real widths too: big redwoods, kapoks and oaks g
 one block, and crowns that are too narrow for their species spread wider.
 
 It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir**, **giant sequoia**, and
-**red** and **black mangroves** along warm coasts, with their own wood (below).
+**red** and **black mangroves** along warm coasts, each with its own wood, leaves and seeds (below).
 
 Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre5). Since 0.8.0
-the server and every player need it, because it has blocks of its own (the mangroves' wood, the oak's branches).
+the server and every player need it, because it has blocks of its own (the added trees' wood, the slim branches).
 
 ## How it works
 
@@ -250,14 +250,18 @@ trees at worldgen sizes.
 
 | Species | Height, median (largest), m | Real, m | Form | Grows in | Wood |
 | --- | --- | --- | --- | --- | --- |
-| Sugi, Japanese cedar (`sugi`) | 34 (51) | 30-50 | Straight trunk, narrow pointed cone of dense foliage | Mild, very wet, fertile ground | Redwood |
-| Hinoki, Japanese cypress (`hinoki`) | 24 (36) | 20-35 | Slender trunk, narrow crown with a rounded top | Mild, wet, poorer and higher ground | Pine |
-| Momi fir (`momifir`) | 33 (50) | 30-50 | Broad crown of level branches in tiers | Mild, fairly wet, mixed with broadleaved trees | Pine |
-| Giant sequoia (`giantsequoia`) | 68 (92) | 76 mature, 94 record | Trunk up to 7 blocks thick on a flared foot, bare for a third or more, heavy limbs under a rounded top. A dense cone when young | Cool, moderately wet mountainsides; rare | Redwood |
+| Sugi, Japanese cedar (`sugi`) | 34 (51) | 30-50 | Straight trunk, narrow pointed cone of dense foliage | Mild, very wet, fertile ground | Its own: pinkish brown |
+| Hinoki, Japanese cypress (`hinoki`) | 24 (36) | 20-35 | Slender trunk, narrow crown with a rounded top | Mild, wet, poorer and higher ground | Its own: pale yellow |
+| Momi fir (`momifir`) | 33 (50) | 30-50 | Broad crown of level branches in tiers | Mild, fairly wet, mixed with broadleaved trees | Its own: whitish |
+| Giant sequoia (`giantsequoia`) | 68 (92) | 76 mature, 94 record | Trunk up to 7 blocks thick on a flared foot, bare for a third or more, heavy limbs under a rounded top. A dense cone when young | Cool, moderately wet mountainsides; rare | Its own: dark red |
 
-- They use the wood and leaves of the closest tree in the game. That also means
-  they drop that tree's seeds: a seed from a sugi or giant sequoia grows into the game's redwood, and one from a hinoki
-  or momi fir into its Scots pine. Only `/wgen tree <code>` and new terrain grow the added species.
+- **Wood** (since 0.11.0): each has its own logs, planks, slabs, stairs, doors, roofs, fences, crates, cabinets, boats, mechanical
+  parts and so on: everything the game makes from redwood except its quarter trunks, clothes and ready-made scenery (`src/AddedWood.cs`).
+  It is as strong and burns as long as redwood.
+- **Seeds:** their leaves drop their own seeds, which grow into the same species. Sugi, hinoki and momi fir seed about as often
+  as the game's larch and take about 14 days to grow; the giant sequoia seeds as rarely as redwood and takes about 70.
+- **Resin:** a few momi fir logs in wild trees leak resin, as the game's pines do.
+- Conifers grown by an older version keep their redwood and pine blocks, and seeds already collected from them grow into redwood and Scots pine.
 - `Generators` and `CrownFactors` have an entry for each (default `1.0`): `0.5` halves the height or crown.
 - Chopping a giant sequoia brings down all its logs, up to about 2400 (each one wears the axe). About 1 in 3
   is over the axe's 2500-block limit, so some of its leaves stay and decay. The widest trunks leave a slanted stump.
@@ -279,14 +283,14 @@ Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by 
   of them. Without sea, red mangroves still grow in tropical lakes near sea level.
 - The black mangrove's breathing roots (thin upright pegs in the mud) are left out: the game has no block that fits.
 - **Wood:** each has its own logs, planks, slabs, stairs, doors, roofs, fences, crates, cabinets, boats, mechanical parts and so
-  on: everything the game makes from ebony except its clothes and ready-made scenery (`src/MangroveWood.cs`). It is as hard,
+  on: everything the game makes from ebony except its clothes and ready-made scenery (`src/AddedWood.cs`). It is as hard,
   strong and long-burning as ebony, and like ebony gives 3 firewood per log and no rough-hewn fence.
 - **Tannin:** a mangrove log makes weak and strong tannin in a barrel, with the same amounts and times as an oak or acacia log.
   Mangrove bark was a major source of tannin for leather.
 - **Seeds:** their leaves drop propagules, about as often as oak leaves drop acorns. Plant them on soil (not in water), and they grow into
   mangroves. Red ones grow prop roots on land too.
 - Trees grown by 0.7.0 keep their purpleheart and ebony blocks.
-- **Removing the mod**, or going back to an older version, leaves unknown blocks wherever mangroves and things made from them stood.
+- **Removing the mod**, or going back to an older version, leaves unknown blocks wherever the added trees and things made from them stood.
 - The names are in English only.
 - Chopping the trunk brings down the crown and the upper roots. The feet of the prop roots stay in the ground.
 - `Generators`, `CrownFactors` and `AddedTrees` have an entry for each. Spaced by `CrownSpacing` like other trees.
